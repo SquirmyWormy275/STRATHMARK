@@ -13,6 +13,8 @@ import re
 import sys
 from typing import Sequence
 
+sys.dont_write_bytecode = True
+
 SCHEMA = "strathmark-v3-evaluator-identity-preflight-v1"
 PROVIDERS = (
     "Microsoft Software Key Storage Provider",

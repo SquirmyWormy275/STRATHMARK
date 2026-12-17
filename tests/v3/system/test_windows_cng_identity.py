@@ -229,6 +229,27 @@ def test_native_cng_cleanup_after_interrupted_probe(scenario, algorithm, policy)
     assert record["cleanup_verified"]
 
 
+def _redacted_identity_process(arguments):
+    try:
+        return subprocess.run(
+            arguments, cwd=ROOT, capture_output=True, text=True, check=False, timeout=60
+        )
+    except (subprocess.TimeoutExpired, OSError):
+        # Native SID/key arguments and captured output must not appear in a
+        # TimeoutExpired/OSError traceback or pytest's assertion introspection.
+        raise AssertionError("native identity subprocess unavailable or timed out") from None
+
+
+def _redacted_json(raw):
+    try:
+        result = json.loads(raw)
+        if not isinstance(result, dict):
+            raise ValueError
+        return result
+    except (ValueError, TypeError):
+        raise AssertionError("native identity subprocess returned invalid JSON") from None
+
+
 @pytest.mark.parametrize("scenario,algorithm,policy", SCENARIOS)
 def test_native_evaluator_identity_preflight_and_refusals(scenario, algorithm, policy, tmp_path):
     """Separate test metadata supplies expected IDs; the tool never learns defaults."""
@@ -242,16 +263,12 @@ if sys.argv[2] == "nonexportable":
 print(json.dumps({"sid": WindowsStorage().sid, "key_id": key_id}))
 """
     with _persisted_key(algorithm, policy) as (_library, _key, record):
-        metadata = subprocess.run(
+        metadata = _redacted_identity_process(
             [sys.executable, "-I", "-B", "-c", metadata_probe, record["key_name"], scenario],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=60,
         )
-        assert metadata.returncode == 0, "native test identity setup failed"
-        expected = json.loads(metadata.stdout)
+        if metadata.returncode != 0 or metadata.stderr:
+            raise AssertionError("native test identity setup failed")
+        expected = _redacted_json(metadata.stdout)
         cases = [
             (
                 expected["sid"],
@@ -269,7 +286,7 @@ print(json.dumps({"sid": WindowsStorage().sid, "key_id": key_id}))
             ]
         observations = []
         for sid, key_id, reason in cases:
-            completed = subprocess.run(
+            completed = _redacted_identity_process(
                 [
                     sys.executable,
                     "-I",
@@ -282,27 +299,28 @@ print(json.dumps({"sid": WindowsStorage().sid, "key_id": key_id}))
                     "--cng-key-name",
                     record["key_name"],
                 ],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=60,
             )
-            # Assertion messages deliberately exclude all captured native IDs.
-            assert not completed.stderr, "preflight unexpectedly wrote stderr"
-            assert completed.returncode == (0 if reason == "identities_match" else 1), (
-                "preflight exit status differs"
-            )
-            observation = json.loads(completed.stdout)
-            assert observation["reason"] == reason
-            assert observation["production_qualification"] is False
-            assert observation["factory_isolation_attestation"] is False
-            assert all(
-                value not in completed.stdout for value in (sid, key_id, record["key_name"])
-            ), "preflight disclosed an identity"
+            # Explicit raises prevent pytest from repr'ing CompletedProcess,
+            # whose argument/output fields contain the private test inventory.
+            if completed.stderr or completed.returncode != (
+                0 if reason == "identities_match" else 1
+            ):
+                raise AssertionError("preflight exit status or stderr differs")
+            if any(
+                value in completed.stdout
+                for value in (expected["sid"], expected["key_id"], sid, key_id, record["key_name"])
+            ):
+                raise AssertionError("preflight disclosed an identity")
+            observation = _redacted_json(completed.stdout)
+            if (
+                observation.get("reason") != reason
+                or observation.get("production_qualification") is not False
+                or observation.get("factory_isolation_attestation") is not False
+            ):
+                raise AssertionError("preflight result or authority boundary differs")
             observations.append(observation)
         if scenario == "nonexportable":
-            nonisolated = subprocess.run(
+            nonisolated = _redacted_identity_process(
                 [
                     sys.executable,
                     "-B",
@@ -314,20 +332,21 @@ print(json.dumps({"sid": WindowsStorage().sid, "key_id": key_id}))
                     "--cng-key-name",
                     record["key_name"],
                 ],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=60,
             )
-            assert nonisolated.returncode == 1 and not nonisolated.stderr
-            refused = json.loads(nonisolated.stdout)
-            assert refused["reason"] == "isolated_python_required"
-            assert not refused["process_sid_matches"] and not refused["provider_reattested"]
-            assert all(
-                value not in nonisolated.stdout
+            if nonisolated.returncode != 1 or nonisolated.stderr:
+                raise AssertionError("nonisolated preflight exit status or stderr differs")
+            if any(
+                value in nonisolated.stdout
                 for value in (expected["sid"], expected["key_id"], record["key_name"])
-            ), "nonisolated refusal disclosed an identity"
+            ):
+                raise AssertionError("nonisolated refusal disclosed an identity")
+            refused = _redacted_json(nonisolated.stdout)
+            if (
+                refused.get("reason") != "isolated_python_required"
+                or refused.get("process_sid_matches") is not False
+                or refused.get("provider_reattested") is not False
+            ):
+                raise AssertionError("nonisolated refusal opened an identity boundary")
             observations.append(refused)
     assert record["cleanup_verified"]
     evidence = tmp_path / "native-cng-identity-evidence"
