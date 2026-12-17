@@ -43,6 +43,15 @@ CatBoost 1.2.10 and `requirements/v3-release.lock`. The frozen V7 contract check
 also passed. Synthetic fixtures establish workflow behavior, not sporting
 accuracy, independent coach review or production-key qualification.
 
+The complete isolated V2/V3 suite then passed **3,515 tests, with 48 skipped** in
+299.83 seconds. Skipped checks do not close their gates. Initial local setup had
+omitted the workspace extra and the separate evidence-tool lock: that first run
+reported 3,496 passed, 49 skipped and 15 failures (missing Werkzeug, an incorrect
+Hatchling version and evidence-tool lock mismatches). Installing the already
+specified optional extra and exact locks resolved those setup failures without
+changing production code or relaxing a check. Both runs were retained in the
+handover evidence; the commands below include the corrected setup.
+
 ## Reproduce
 
 From this checkout, use a separate Python 3.13 environment. No live workbook or
@@ -52,6 +61,7 @@ operator authority is required:
 python3.13 -m venv /private/review-test-env
 /private/review-test-env/bin/python -m pip install -e '.[dev,api,workspace,v3-candidate]'
 /private/review-test-env/bin/python -m pip install -r requirements/v3-release.lock
+/private/review-test-env/bin/python -m pip install -r requirements/v3-evidence-tools.lock
 test_root=$(mktemp -d)
 export STRATHMARK_TEST_DB=1
 export STRATHMARK_DB_PATH="$test_root/v2.sqlite3"
@@ -69,7 +79,10 @@ workbook rebuild. To run the complete V2/V3 regressions, replace the two test
 paths with `tests` and use a new `test_root`.
 The optional `workspace` extra above is needed by the existing full-suite
 credential-path tests; omitting it produces a missing-Werkzeug setup failure.
-The CI test matrix already includes that extra.
+The evidence-tool lock pins the build and verifier tooling separately from runtime
+dependencies. The CI test matrix already includes the workspace extra and exact
+verified toolchain. Local regression checks do not replace that byte-verified
+toolchain or a designated release attestation.
 
 STRATHEX's corresponding review change shows the unavailable council and exact
 field IDs before degraded confirmation, rejects contradictory Linux review lanes,
