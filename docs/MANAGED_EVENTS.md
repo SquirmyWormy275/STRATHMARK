@@ -6,6 +6,11 @@ handicap events with the real V2 predictor**. Official use is disabled. Existing
 calculation-only, V2 shadow, V3 Linux and V7 contracts remain separate and intact.
 See [the ecosystem agreement](MODULAR_ECOSYSTEM.md) for ownership and numerical policy.
 
+For the exact remaining work toward a controlled rehearsal using real observations,
+see [managed rehearsal gates](MANAGED_REHEARSAL_GATES.md). The current contract rejects
+non-synthetic data; the checklist and its subprocess tests do not enable that profile
+or official activation.
+
 ## Install and operate
 
 Install `strathmark==3.0.0rc11` in its own Python 3.10–3.13 environment. The
