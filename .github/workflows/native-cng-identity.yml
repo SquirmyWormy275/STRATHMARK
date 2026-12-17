@@ -37,13 +37,13 @@ jobs:
         env:
           STRATHMARK_DB_PATH: ${{ env.STRATHMARK_CI_TEMP }}/native-cng-v2.sqlite3
           STRATHMARK_V3_DB_PATH: ${{ env.STRATHMARK_CI_TEMP }}/native-cng-v3.sqlite3
-        run: python -m pytest tests/v3/system/test_windows_cng_identity.py tests/v3/system/test_evaluator_identity_preflight.py -v --tb=short --basetemp=${{ env.STRATHMARK_CI_TEMP }}/native-cng-tests --junitxml=${{ runner.temp }}/native-cng-results.xml -p no:cacheprovider
+        run: python -m pytest tests/v3/system/test_windows_cng_identity.py tests/v3/system/test_evaluator_identity_preflight.py -v --tb=short --basetemp=${{ env.STRATHMARK_CI_TEMP }}/native-cng-tests --junitxml=${{ env.STRATHMARK_CI_TEMP }}/native-cng-results.xml -p no:cacheprovider
       - name: Retain native success and failure evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: native-cng-identity-windows
           path: |
-            ${{ runner.temp }}/native-cng-results.xml
+            ${{ env.STRATHMARK_CI_TEMP }}/native-cng-results.xml
             ${{ env.STRATHMARK_CI_TEMP }}/native-cng-tests/**/native-cng-identity-evidence/*.json
           if-no-files-found: warn
