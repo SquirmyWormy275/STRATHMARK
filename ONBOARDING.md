@@ -151,6 +151,10 @@ production CNG-backed attestation and does not itself switch consumer authority.
 The source-bound, post-format five-run Windows result-to-ready benchmark recorded a
 maximum of 3.414 seconds against the 120-second limit. That component result does not
 replace the final exact-wheel, rehearsal, production-identity, or eligibility gates.
+The [installed-wheel result-to-ready driver](docs/RESULT_TO_READY_WHEEL_EVIDENCE.md)
+now binds the timed package and loaded modules to the candidate wheel. Historical
+source-only timing remains component evidence; designated release and CNG gates
+still require their own completed proofs.
 
 For the preserved V2 suite, use another unique database and base directory:
 

@@ -141,6 +141,26 @@ def _wheel(path: Path) -> None:
             "strathmark-3.0.0rc1.dist-info/METADATA",
             "Metadata-Version: 2.1\nName: strathmark\nVersion: 3.0.0rc1\n",
         )
+        for relative in _wheel_module_origins().values():
+            archive.writestr(relative, "# synthetic structural receipt fixture\n")
+
+
+def _wheel_module_origins():
+    modules = (
+        "strathmark.v3.application.settlement",
+        "strathmark.v3.application.lifecycle",
+        "strathmark.v3.application.pipeline_builder",
+        "strathmark.v3.application.field_assembly",
+        "strathmark.v3.application.approval",
+        "strathmark.v3.domain.optimizer",
+        "strathmark.v3.infrastructure.sqlite.event_store",
+        "strathmark.v3.infrastructure.sqlite.jobs",
+        "strathmark.v3.infrastructure.sqlite.projections",
+    )
+    return {
+        "strathmark": "strathmark/__init__.py",
+        **{name: name.replace(".", "/") + ".py" for name in modules},
+    }
 
 
 def _step(operation: str, argv: list[str], run_directory: str) -> dict[str, object]:
@@ -210,7 +230,9 @@ def _capacity_receipt(root: Path, path: Path) -> None:
     )
 
 
-def _result_to_ready_receipt(root: Path, path: Path) -> None:
+def _result_to_ready_receipt(root: Path, path: Path, wheel: Path) -> None:
+    from scripts.benchmark_v3_installed_result_to_ready import wheel_package_files
+
     source_paths = (
         "scripts/benchmark_v3_result_to_ready.py",
         "strathmark/v3/application/lifecycle.py",
@@ -246,7 +268,8 @@ def _result_to_ready_receipt(root: Path, path: Path) -> None:
         for ordinal in range(1, 6)
     ]
     body = {
-        "schema_version": "strathmark-v3-result-to-ready-benchmark-v1",
+        "schema_version": "strathmark-v3-result-to-ready-benchmark-v2",
+        "authority_scope": "synthetic_unwitnessed_rehearsal",
         "status": "passed",
         "platform": "fixture",
         "python_version": "3.13",
@@ -257,11 +280,19 @@ def _result_to_ready_receipt(root: Path, path: Path) -> None:
             "result_to_ready_within_budget": True,
             "all_trials_completed": True,
             "exact_source_bindings": True,
+            "exact_installed_wheel": True,
         },
         "maximum_measured_result_to_ready_ms": 6,
         "source_bindings": bindings,
         "source_bindings_digest": canonical_digest(bindings),
         "trials": trials,
+        "installed_wheel": {
+            "wheel_sha256": sha256_file(wheel),
+            "package_files_digest": canonical_digest(wheel_package_files(wheel)),
+            "package_file_count": len(wheel_package_files(wheel)),
+            "module_origins": _wheel_module_origins(),
+            "module_origins_digest": canonical_digest(_wheel_module_origins()),
+        },
     }
     path.write_text(
         json.dumps({**body, "manifest_digest": canonical_digest(body)}, sort_keys=True),
@@ -296,6 +327,49 @@ def _stress_receipt(path: Path) -> None:
     path.write_text(json.dumps(value, sort_keys=True, separators=(",", ":")), encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    "change",
+    ["source_only", "wheel", "files", "missing_module", "foreign_origin", "authority_scope"],
+)
+def test_result_to_ready_requires_the_exact_wheel_and_loaded_numeric_modules(
+    release_artifact_root, change
+):
+    from scripts.release_evidence import _verify_result_to_ready_receipt
+
+    root = Path(__file__).resolve().parents[3]
+    wheel = release_artifact_root / "strathmark-3.0.0rc1-py3-none-any.whl"
+    _wheel(wheel)
+    receipt = release_artifact_root / "result-to-ready.json"
+    _result_to_ready_receipt(root, receipt, wheel)
+    value = json.loads(receipt.read_text())
+    identity = {"path": wheel.relative_to(root).as_posix(), "sha256": sha256_file(wheel)}
+    _verify_result_to_ready_receipt(value, root=root, wheel=identity)
+    if change == "source_only":
+        value["schema_version"] = "strathmark-v3-result-to-ready-benchmark-v1"
+        value.pop("installed_wheel")
+        value["gates"].pop("exact_installed_wheel")
+    elif change == "wheel":
+        value["installed_wheel"]["wheel_sha256"] = "f" * 64
+    elif change == "files":
+        value["installed_wheel"]["package_files_digest"] = "f" * 64
+    elif change == "authority_scope":
+        value["authority_scope"] = "production"
+    else:
+        origins = value["installed_wheel"]["module_origins"]
+        if change == "missing_module":
+            origins.pop("strathmark.v3.application.settlement")
+        else:
+            origins["strathmark.v3.application.settlement"] = (
+                "../source/strathmark/v3/application/settlement.py"
+            )
+        value["installed_wheel"]["module_origins_digest"] = canonical_digest(origins)
+    value["manifest_digest"] = canonical_digest(
+        {key: item for key, item in value.items() if key != "manifest_digest"}
+    )
+    with pytest.raises(ValueError, match="formal budget|wheel binding|module origins"):
+        _verify_result_to_ready_receipt(value, root=root, wheel=identity)
+
+
 def _fixture(root: Path, tmp_path: Path) -> tuple[dict[str, object], Path, str]:
     run_directory = f".tmp/v3-release-evidence-{uuid4().hex}"
     wheel = tmp_path / "strathmark-3.0.0rc1-py3-none-any.whl"
@@ -305,7 +379,7 @@ def _fixture(root: Path, tmp_path: Path) -> tuple[dict[str, object], Path, str]:
     result_to_ready = tmp_path / "result-to-ready.json"
     stress = tmp_path / "stress.json"
     _capacity_receipt(root, capacity)
-    _result_to_ready_receipt(root, result_to_ready)
+    _result_to_ready_receipt(root, result_to_ready, wheel)
     _stress_receipt(stress)
     relative_capacity = capacity.resolve().relative_to(root.resolve()).as_posix()
     relative_result_to_ready = result_to_ready.resolve().relative_to(root.resolve()).as_posix()
@@ -361,9 +435,10 @@ def _fixture(root: Path, tmp_path: Path) -> tuple[dict[str, object], Path, str]:
                         "pip",
                         "install",
                         "--no-deps",
+                        "--no-compile",
                         "--disable-pip-version-check",
                         "--target",
-                        f"{run_directory}/installed",
+                        f"{run_directory}/installed-wheel",
                         "--",
                         f"{build_root}/{wheel.name}",
                     ],
@@ -377,7 +452,7 @@ def _fixture(root: Path, tmp_path: Path) -> tuple[dict[str, object], Path, str]:
                         "scripts/probe_v3_release.py",
                         "installed-wheel",
                         "--installed-root",
-                        f"{run_directory}/installed",
+                        f"{run_directory}/installed-wheel",
                         "--expected-version",
                         "3.0.0rc1",
                     ],
@@ -406,11 +481,16 @@ def _fixture(root: Path, tmp_path: Path) -> tuple[dict[str, object], Path, str]:
                     "result_to_ready_benchmark",
                     [
                         python,
-                        "scripts/benchmark_v3_result_to_ready.py",
+                        "scripts/benchmark_v3_installed_result_to_ready.py",
                         "--output",
                         f"{run_directory}/result-to-ready.json",
                         "--work-root",
                         f"{run_directory}/result-to-ready-work",
+                        "--installed-root",
+                        f"{run_directory}/installed-wheel",
+                        "--wheel",
+                        relative_wheel,
+                        "--synthetic-rehearsal",
                     ],
                     run_directory,
                 )
@@ -601,6 +681,58 @@ def test_receipt_rejects_signature_and_canonical_file_tamper(
     completed = _run(root, "--evidence", str(path), "--emit-rehearsal", "54ab593")
     assert completed.returncode == 2
     assert "not canonical" in json.loads(completed.stderr)["reason"]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "source_driver",
+        "other_wheel",
+        "other_installation",
+        "cached_install",
+        "implicit_rehearsal",
+        "other_work_root",
+        "other_output",
+    ],
+)
+def test_signed_release_commands_cannot_substitute_result_to_ready_inputs(
+    release_artifact_root, change
+):
+    root = Path(__file__).resolve().parents[3]
+    envelope, wheel, _run_directory = _fixture(root, release_artifact_root)
+
+    def mutate(value):
+        proof = next(
+            item
+            for item in value["proofs"]
+            if item["name"]
+            == ("installed_artifact" if change == "cached_install" else "result_to_ready")
+        )
+        step = proof["steps"][1 if change == "cached_install" else 0]
+        arguments = step["argv"]
+        if change == "source_driver":
+            arguments[3] = "scripts/benchmark_v3_result_to_ready.py"
+        elif change == "other_wheel":
+            arguments[arguments.index("--wheel") + 1] = "dist/another.whl"
+        elif change == "other_installation":
+            arguments[arguments.index("--installed-root") + 1] = value["run_directory"] + "/other"
+        elif change == "implicit_rehearsal":
+            arguments.remove("--synthetic-rehearsal")
+        elif change == "other_work_root":
+            arguments[arguments.index("--work-root") + 1] = value["run_directory"] + "/other-work"
+        elif change == "other_output":
+            arguments[arguments.index("--output") + 1] = (
+                value["run_directory"] + "/other-output.json"
+            )
+        else:
+            arguments.remove("--no-compile")
+        _redigest(proof)
+
+    changed = _resign(envelope, mutate)
+    with pytest.raises(
+        ValueError, match="benchmark command differs|work root escaped|installation command differs"
+    ):
+        verify_evidence_envelope(changed, root=root, wheel_path=wheel)
 
 
 def test_rehearsal_generation_requires_current_executable_receipt_and_production_refuses(
