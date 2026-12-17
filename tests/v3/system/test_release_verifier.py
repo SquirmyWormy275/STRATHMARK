@@ -269,6 +269,7 @@ def _result_to_ready_receipt(root: Path, path: Path, wheel: Path) -> None:
     ]
     body = {
         "schema_version": "strathmark-v3-result-to-ready-benchmark-v2",
+        "authority_scope": "synthetic_unwitnessed_rehearsal",
         "status": "passed",
         "platform": "fixture",
         "python_version": "3.13",
@@ -327,7 +328,8 @@ def _stress_receipt(path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    "change", ["source_only", "wheel", "files", "missing_module", "foreign_origin"]
+    "change",
+    ["source_only", "wheel", "files", "missing_module", "foreign_origin", "authority_scope"],
 )
 def test_result_to_ready_requires_the_exact_wheel_and_loaded_numeric_modules(
     release_artifact_root, change
@@ -350,6 +352,8 @@ def test_result_to_ready_requires_the_exact_wheel_and_loaded_numeric_modules(
         value["installed_wheel"]["wheel_sha256"] = "f" * 64
     elif change == "files":
         value["installed_wheel"]["package_files_digest"] = "f" * 64
+    elif change == "authority_scope":
+        value["authority_scope"] = "production"
     else:
         origins = value["installed_wheel"]["module_origins"]
         if change == "missing_module":
@@ -486,6 +490,7 @@ def _fixture(root: Path, tmp_path: Path) -> tuple[dict[str, object], Path, str]:
                         f"{run_directory}/installed-wheel",
                         "--wheel",
                         relative_wheel,
+                        "--synthetic-rehearsal",
                     ],
                     run_directory,
                 )
@@ -679,7 +684,16 @@ def test_receipt_rejects_signature_and_canonical_file_tamper(
 
 
 @pytest.mark.parametrize(
-    "change", ["source_driver", "other_wheel", "other_installation", "cached_install"]
+    "change",
+    [
+        "source_driver",
+        "other_wheel",
+        "other_installation",
+        "cached_install",
+        "implicit_rehearsal",
+        "other_work_root",
+        "other_output",
+    ],
 )
 def test_signed_release_commands_cannot_substitute_result_to_ready_inputs(
     release_artifact_root, change
@@ -702,6 +716,14 @@ def test_signed_release_commands_cannot_substitute_result_to_ready_inputs(
             arguments[arguments.index("--wheel") + 1] = "dist/another.whl"
         elif change == "other_installation":
             arguments[arguments.index("--installed-root") + 1] = value["run_directory"] + "/other"
+        elif change == "implicit_rehearsal":
+            arguments.remove("--synthetic-rehearsal")
+        elif change == "other_work_root":
+            arguments[arguments.index("--work-root") + 1] = value["run_directory"] + "/other-work"
+        elif change == "other_output":
+            arguments[arguments.index("--output") + 1] = (
+                value["run_directory"] + "/other-output.json"
+            )
         else:
             arguments.remove("--no-compile")
         _redigest(proof)

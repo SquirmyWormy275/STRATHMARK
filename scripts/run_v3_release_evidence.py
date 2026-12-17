@@ -406,6 +406,7 @@ def build_evidence(
             f"{run_directory}/installed-wheel",
             "--wheel",
             _relative(candidate),
+            "--synthetic-rehearsal",
         ],
         run_directory=run_directory,
         run_output=result_to_ready_run_output,

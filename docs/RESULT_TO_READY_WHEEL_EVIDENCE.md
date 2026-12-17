@@ -23,6 +23,15 @@ settlement-to-approval modules, and rejects changed installation paths or a
 substituted source-only command. Historical v1 timing receipts remain retained
 component evidence; they cannot satisfy this exact-wheel release check.
 
+The driver requires `--synthetic-rehearsal` and a fresh isolated trial directory.
+It explicitly invokes the existing ephemeral-only, unwitnessed rehearsal API for
+that directory; no environment variable grants event-write permission. This
+preserves the source benchmark's synthetic fixtures and population while making
+its previously pytest-local opt-in explicit in the installed child process. The
+receipt and exact command both bind `synthetic_unwitnessed_rehearsal`; changing or
+omitting that scope is refused. Independent witness durability/latency and
+operational event authority are not measured by this focused benchmark.
+
 ## Reproduce on Windows
 
 Use a fresh checkout and the designated Python 3.13 environment with the existing
@@ -43,7 +52,8 @@ $wheel = (Get-ChildItem "$work/dist/*.whl").FullName
 python -m pip install --no-deps --no-compile --target "$work/installed-wheel" $wheel
 python -I -B scripts/benchmark_v3_installed_result_to_ready.py `
   --wheel $wheel --installed-root "$work/installed-wheel" `
-  --work-root "$work/trials" --output "$work/result-to-ready-installed.json"
+  --work-root "$work/trials" --output "$work/result-to-ready-installed.json" `
+  --synthetic-rehearsal
 ```
 
 Do not alter either installation while the check runs. Linux can exercise the
@@ -58,11 +68,12 @@ V2 calculation and receipts, frozen V7 contract, models and consumer source pins
 are unchanged. Source fixture code remains a declared benchmark input; the test
 does not claim live Formula/ML/council operation or measured sporting accuracy.
 
-The focused artifact-binding and release-verifier suite passed 44 tests locally
+The focused artifact-binding and release-verifier suite passed 50 tests locally
 on Linux/Python 3.13.15. That includes building and installing the actual wheel,
 reaching the preserved Windows-host refusal, substituted-wheel/source/module
 refusals, package/resource tampering, injected dependency shadows, and the existing
-installed-contract and toolchain checks. No Linux timing or CNG proof is claimed.
+installed-contract and toolchain checks, plus explicit rehearsal/scope refusals.
+No Linux timing or CNG proof is claimed.
 
 Hosted timing and a successful installed-wheel test are regression evidence.
 The final designated-machine exact-wheel release run, remaining machine/model

@@ -611,11 +611,18 @@ def _verify_operation_argv(
         if not argv[3].startswith(f"{run_directory}/"):
             raise ValueError("machine benchmark output escaped the isolated run directory")
         if operation == "result_to_ready_benchmark" and (
-            len(argv) != 10
+            len(argv) != 11
+            or argv[3] != f"{run_directory}/result-to-ready.json"
             or argv[4] != "--work-root"
-            or not argv[5].startswith(f"{run_directory}/")
+            or argv[5] != f"{run_directory}/result-to-ready-work"
             or list(argv[6:])
-            != ["--installed-root", f"{run_directory}/installed-wheel", "--wheel", wheel["path"]]
+            != [
+                "--installed-root",
+                f"{run_directory}/installed-wheel",
+                "--wheel",
+                wheel["path"],
+                "--synthetic-rehearsal",
+            ]
         ):
             raise ValueError("result-to-ready work root escaped the isolated run directory")
         return
@@ -730,6 +737,7 @@ def _verify_result_to_ready_receipt(
 ) -> None:
     if (
         value.get("schema_version") != "strathmark-v3-result-to-ready-benchmark-v2"
+        or value.get("authority_scope") != "synthetic_unwitnessed_rehearsal"
         or value.get("status") != "passed"
         or value.get("repetitions") != 5
         or value.get("limits") != {"result_to_ready_ms_inclusive": 120_000}

@@ -109,6 +109,64 @@ def test_loaded_source_module_cannot_impersonate_installed_execution(artifact, m
         verify_loaded_modules(installed, wheel_package_files(wheel))
 
 
+def test_synthetic_rehearsal_is_explicit_fresh_and_narrow_in_a_clean_process(tmp_path):
+    root = Path(__file__).resolve().parents[3]
+    program = """
+import sys
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from scripts.benchmark_v3_installed_result_to_ready import enable_fresh_synthetic_rehearsal
+from strathmark.v3.infrastructure.event_authority import is_unwitnessed_rehearsal
+work = Path(sys.argv[2]) / 'fresh'
+assert not is_unwitnessed_rehearsal(work / 'trial.sqlite3')
+enable_fresh_synthetic_rehearsal(work)
+assert is_unwitnessed_rehearsal(work / 'trial.sqlite3')
+assert not is_unwitnessed_rehearsal(work.parent / 'outside.sqlite3')
+assert not work.exists()
+work.mkdir()
+try:
+    enable_fresh_synthetic_rehearsal(work)
+except ValueError as exc:
+    assert 'fresh work root' in str(exc)
+else:
+    raise AssertionError('existing authority root was accepted')
+"""
+    completed = subprocess.run(
+        [sys.executable, "-I", "-B", "-c", program, str(root), str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+
+
+def test_installed_driver_requires_explicit_synthetic_rehearsal(tmp_path):
+    root = Path(__file__).resolve().parents[3]
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-I",
+            "-B",
+            str(root / "scripts/benchmark_v3_installed_result_to_ready.py"),
+            "--output",
+            str(tmp_path / "receipt.json"),
+            "--work-root",
+            str(tmp_path / "work"),
+            "--installed-root",
+            str(tmp_path / "installed"),
+            "--wheel",
+            str(tmp_path / "missing.whl"),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=60,
+    )
+    assert completed.returncode != 0 and "--synthetic-rehearsal" in completed.stderr
+    assert not (tmp_path / "work").exists() and not (tmp_path / "receipt.json").exists()
+
+
 def test_real_driver_binds_installed_wheel_and_preserves_windows_gate(tmp_path):
     root = Path(__file__).resolve().parents[3]
     subprocess.run(
@@ -159,6 +217,7 @@ def test_real_driver_binds_installed_wheel_and_preserves_windows_gate(tmp_path):
             str(installed),
             "--wheel",
             str(wheel),
+            "--synthetic-rehearsal",
         ],
         cwd=tmp_path,
         check=False,
@@ -175,6 +234,7 @@ def test_real_driver_binds_installed_wheel_and_preserves_windows_gate(tmp_path):
     assert value["schema_version"] == "strathmark-v3-result-to-ready-benchmark-v2"
     assert value["status"] == "passed" and value["repetitions"] == 5
     assert value["gates"]["exact_installed_wheel"] is True
+    assert value["authority_scope"] == "synthetic_unwitnessed_rehearsal"
     from scripts.release_evidence import _verify_result_to_ready_receipt, sha256_file
 
     # The verifier only accepts repository-bound artifact paths. Retain this

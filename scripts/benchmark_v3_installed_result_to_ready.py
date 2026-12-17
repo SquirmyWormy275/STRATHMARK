@@ -118,12 +118,27 @@ def verify_loaded_modules(installed_root: Path, wheel_files: dict[str, str]) -> 
     return dict(sorted(origins.items()))
 
 
+def enable_fresh_synthetic_rehearsal(work_root: Path) -> None:
+    """Scope the existing ephemeral-only exception to this new fixture directory."""
+    root = work_root.expanduser().resolve(strict=False)
+    if root.exists():
+        raise ValueError("synthetic benchmark requires a fresh work root")
+    from strathmark.v3.infrastructure.event_authority import enable_unwitnessed_rehearsal
+    from strathmark.v3.infrastructure.integrity import P256EphemeralSigner
+
+    enable_unwitnessed_rehearsal(
+        root,
+        signer=P256EphemeralSigner.generate("integrity-key:installed-result-to-ready-rehearsal"),
+    )
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--work-root", type=Path, required=True)
     parser.add_argument("--installed-root", type=Path, required=True)
     parser.add_argument("--wheel", type=Path, required=True)
+    parser.add_argument("--synthetic-rehearsal", action="store_true", required=True)
     arguments = parser.parse_args(argv)
     if not sys.flags.isolated:
         raise ValueError("installed result-to-ready evidence requires python -I")
@@ -139,6 +154,8 @@ def main(argv=None) -> int:
     # strathmark.__path__, and every loaded module is checked again afterwards.
     sys.path.insert(1, str(ROOT))
     benchmark = importlib.import_module("scripts.benchmark_v3_result_to_ready")
+    if sys.platform == "win32":
+        enable_fresh_synthetic_rehearsal(arguments.work_root)
     manifest = benchmark.run_benchmark(arguments.work_root)
     if verify_installed_package(wheel, installed_root, ROOT) != identity:
         raise ValueError("candidate installation changed during result-to-ready execution")
@@ -146,6 +163,7 @@ def main(argv=None) -> int:
     body = {key: value for key, value in manifest.items() if key != "manifest_digest"}
     body.update(
         schema_version="strathmark-v3-result-to-ready-benchmark-v2",
+        authority_scope="synthetic_unwitnessed_rehearsal",
         installed_wheel={
             **identity,
             "module_origins": origins,
