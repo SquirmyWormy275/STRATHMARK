@@ -13,6 +13,11 @@ For new profiles, STRATHMARK 3.0.0rc14 paired with STRATHEX 7.4.6 contains the c
 
 The Windows V7 profile tracks the 232 in-repository requirements but still needs its designated operational composition and CNG qualification. Its development-key rehearsal is source-bound, must pass the release verifier, and is not Windows production evidence. No production CNG identity is provisioned. V2 remains the established production baseline. Linux local keys never satisfy Windows CNG production gates.
 
+The [disposable native CNG rehearsal](docs/NATIVE_CNG_IDENTITY_REHEARSAL.md)
+tests the Windows provider boundary with temporary keys and verified cleanup,
+and supplies a read-only account/public-key preflight against independently pinned IDs.
+It does not provision operational identities or grant production eligibility.
+
 The normal package and trusted V2 engine support Python 3.10-3.13. V3 race-day
 execution, migrations, tests, and release evidence require the designated Python 3.13
 environment and exact V3 release lock. Do not run V3 authority on an older interpreter
