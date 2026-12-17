@@ -200,14 +200,6 @@ jobs:
           STRATHMARK_REQUIRE_FORMULA_ENGINE_VERIFICATION: "0"
         run: python -m scripts.run_pytest_shard --index ${{ matrix.shard }} --count ${{ runner.os == 'Windows' && 4 || 1 }} -- tests/v3 -v --tb=short --maxfail=5 --durations=15 --cov=strathmark --cov-report=term-missing --basetemp=${{ env.STRATHMARK_CI_TEMP }}/strathmark-v3-ocean-boil -p no:cacheprovider
 
-      - name: Retain disposable native CNG identity evidence
-        if: always() && runner.os == 'Windows'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: native-cng-identity-windows-shard-${{ matrix.shard }}
-          path: ${{ env.STRATHMARK_CI_TEMP }}/strathmark-v3-ocean-boil/**/native-cng-identity-evidence/*.json
-          if-no-files-found: ignore
-
   api:
     name: API contract (${{ matrix.compatible-set }})
     runs-on: ubuntu-latest

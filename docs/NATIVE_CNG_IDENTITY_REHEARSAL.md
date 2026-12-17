@@ -70,7 +70,12 @@ Only passing identity scenarios with verified cleanup write JSON under pytest's
 policy, public key identifier where applicable, native export status, runtime
 observations, platform, Python and source commit. Each explicitly records
 `production_qualification=false` and `operational_identity_provisioned=false`.
-The Windows V3 CI shards retain these reports as workflow artifacts. The separate
+The dedicated [native identity workflow](../.github/workflows/native-cng-identity.yml)
+runs Windows/Python 3.13 after exact-lock and private-storage setup. It always retains
+pytest's JUnit success/failure results and any completed redacted reports as
+`native-cng-identity-windows`. Setup failures remain visible in workflow logs; there
+is no synthetic pass artifact for a setup failure. The original full V3 CI suite
+continues to run every test unchanged. The separate
 interruption tests must also pass; three JSON files alone are not a passing suite.
 
 ## Reproduce on Windows
