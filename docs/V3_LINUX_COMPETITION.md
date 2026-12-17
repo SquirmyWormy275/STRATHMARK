@@ -46,6 +46,11 @@ Results are immutable revisions. For an official correction, rerun the same STRA
 
 ## Verification
 
+The [council-unavailable review evidence](V3_DEGRADED_REVIEW_EVIDENCE.md) gives
+an executable green/amber/red review matrix and tests exact decision binding,
+atomic refusal, restart retry and the separate issue boundary. It qualifies
+the disclosed degraded workflow, not council availability or model accuracy.
+
 `tests/v3/integration/test_linux_competition_lifecycle.py` trains a real synthetic CatBoost model and exercises the full lifecycle, same-round freezing, restart, earned weights, capability adjustment, and restored backup. Store tests cover concurrent writers, interrupted acknowledgment, changed-input retry rejection, rollback, corrupted backups, and rejection of Linux keys by Windows production gates. STRATHEX's installed `scripts/smoke_linux_competition.py` exercises the actual consumer and menu functions against installed wheels, with synthetic workbooks and real inference. It verifies separate approval/issue, blocked unissued sheets/results, DNS/penalty outcomes, championship receipts, restart, later-round change, and closure. These checks do not use live workbooks or claim blind model-quality qualification.
 
 ## Optional encrypted recovery archives
