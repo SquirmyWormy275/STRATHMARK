@@ -112,6 +112,7 @@ available in the preview; they are **not enabled in competition predictions**.
 
 - [Wiki](https://github.com/SquirmyWormy275/STRATHMARK/wiki): installation, examples and explanations.
 - [V2](docs/PREDICTION_ENGINE_V2.md) and [V3](docs/PREDICTION_ENGINE_V3.md): detailed engine specifications.
+- [Local settled-evidence metrics](docs/LOCAL_SETTLED_METRICS.md): authenticated source-checkout evaluator and synthetic reproduction command.
 - [Onboarding](ONBOARDING.md): contributor instructions and test isolation.
 - [Deployment](docs/DEPLOYMENT.md): service qualification and recovery requirements.
 - [Changelog](CHANGELOG.md): release history.
