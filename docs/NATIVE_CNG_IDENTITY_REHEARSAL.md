@@ -7,6 +7,44 @@ the shipped adapter can open, attest and sign through Windows itself. The
 that boundary without changing the reviewed rc14 runtime or provisioning an
 operational identity.
 
+## Operator identity preflight
+
+[`preflight_v3_evaluator_identity.py`](../scripts/preflight_v3_evaluator_identity.py)
+is a read-only, one-shot check outside the reviewed package. Run it under the
+intended evaluator account with expected IDs supplied independently from your
+installation inventory. It reads the actual process token SID using the existing
+Windows adapter, opens the existing named CNG key, invokes the existing provider
+re-attestation, and compares exact expected IDs. It does not discover or save
+trusted defaults, sign a payload, create/delete a key, run an evaluator request,
+change an account/ACL, or generate authority evidence.
+
+From the checkout, using the already installed reviewed rc14 environment:
+
+```powershell
+# Supply these from the separately reviewed installation inventory. Do not
+# populate expected IDs from the preflight's observed identity.
+$expectedSid = '<expected evaluator process SID>'
+$expectedKeyId = '<expected integrity-key:cng-... public identity ID>'
+$existingKeyName = '<existing evaluator diagnostic/report key name>'
+python -I scripts/preflight_v3_evaluator_identity.py --expected-process-sid "$expectedSid" --expected-cng-key-id "$expectedKeyId" --cng-key-name "$existingKeyName"
+```
+
+The Windows command requires a separate process with `-I`, so Python uses the installed package.
+Its output contains only closed status/reason codes and boolean checks, never
+SID, key name, public key ID or key bytes. Invalid arguments also produce a generic
+redacted error. Exit zero means both identities matched and the provider was
+re-attested. Mismatches, malformed expected IDs, provider refusal and non-Windows
+hosts fail closed. Avoid shell tracing/transcripts when supplying private inventory
+values as command arguments; the script cannot control an invoking shell's logs.
+
+This checks the **current preflight process**, not a later evaluator or a different
+PID. The evaluator's diagnostic/report key is distinct from the privileged bundle
+signing role. No account separation, ACL access matrix, signing operation, TPM
+acceptance, independently trusted execution or production eligibility is inferred.
+The unsigned report uses its own schema and explicitly refuses to claim a
+`FactoryIsolationAttestation`. Re-run under the actual intended account after an
+installation change; the evaluator/runtime gates remain unchanged.
+
 ## Evidence produced
 
 The tests create unique current-user keys in Microsoft Software Key Storage
@@ -50,9 +88,18 @@ $env:STRATHMARK_REQUIRE_FORMULA_ENGINE_VERIFICATION = "0"
 python -m pytest tests/v3/system/test_windows_cng_identity.py -v --basetemp="$scratch/tests" -p no:cacheprovider
 ```
 
-All six tests must pass on Windows. Linux skips them; a Linux skip supplies no
+All nine native tests must pass on Windows. The three additional preflight tests
+check matching IDs, wrong SID, wrong public key ID, exportable and wrong-curve
+refusals through real subprocesses, then verify cleanup. They retain only redacted
+reports. Linux skips native tests; a Linux skip supplies no
 native-provider qualification evidence. Provider errors fail the Windows tests
 instead of converting to skips or accepting a mock fallback.
+
+Portable expected-ID parsing, output redaction and unsupported-host refusal:
+
+```powershell
+python -m pytest tests/v3/system/test_evaluator_identity_preflight.py -v --basetemp="$scratch/portable-tests" -p no:cacheprovider
+```
 
 ## Remaining production gates
 

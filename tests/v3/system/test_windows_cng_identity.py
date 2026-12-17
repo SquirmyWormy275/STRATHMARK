@@ -227,3 +227,115 @@ def test_native_cng_cleanup_after_interrupted_probe(scenario, algorithm, policy)
         with _persisted_key(algorithm, policy) as (_library, _key, record):
             raise RuntimeError("deliberate rehearsal interruption")
     assert record["cleanup_verified"]
+
+
+@pytest.mark.parametrize("scenario,algorithm,policy", SCENARIOS)
+def test_native_evaluator_identity_preflight_and_refusals(scenario, algorithm, policy, tmp_path):
+    """Separate test metadata supplies expected IDs; the tool never learns defaults."""
+    metadata_probe = """
+import json, sys
+from strathmark._windows_storage import WindowsStorage
+from strathmark.v3.infrastructure.integrity import P256WindowsCNGSigner
+key_id = "integrity-key:cng-" + "f" * 64
+if sys.argv[2] == "nonexportable":
+    key_id = P256WindowsCNGSigner.open(sys.argv[1]).identity.key_id
+print(json.dumps({"sid": WindowsStorage().sid, "key_id": key_id}))
+"""
+    with _persisted_key(algorithm, policy) as (_library, _key, record):
+        metadata = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", metadata_probe, record["key_name"], scenario],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+        )
+        assert metadata.returncode == 0, "native test identity setup failed"
+        expected = json.loads(metadata.stdout)
+        cases = [
+            (
+                expected["sid"],
+                expected["key_id"],
+                "identities_match"
+                if scenario == "nonexportable"
+                else "provider_attestation_failed",
+            )
+        ]
+        if scenario == "nonexportable":
+            other_id = expected["key_id"][:-1] + ("0" if expected["key_id"][-1] != "0" else "1")
+            cases += [
+                ("S-1-0-0", expected["key_id"], "process_sid_mismatch"),
+                (expected["sid"], other_id, "cng_key_id_mismatch"),
+            ]
+        observations = []
+        for sid, key_id, reason in cases:
+            completed = subprocess.run(
+                [
+                    sys.executable,
+                    "-I",
+                    "-B",
+                    str(ROOT / "scripts/preflight_v3_evaluator_identity.py"),
+                    "--expected-process-sid",
+                    sid,
+                    "--expected-cng-key-id",
+                    key_id,
+                    "--cng-key-name",
+                    record["key_name"],
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+            # Assertion messages deliberately exclude all captured native IDs.
+            assert not completed.stderr, "preflight unexpectedly wrote stderr"
+            assert completed.returncode == (0 if reason == "identities_match" else 1), (
+                "preflight exit status differs"
+            )
+            observation = json.loads(completed.stdout)
+            assert observation["reason"] == reason
+            assert observation["production_qualification"] is False
+            assert observation["factory_isolation_attestation"] is False
+            assert all(
+                value not in completed.stdout for value in (sid, key_id, record["key_name"])
+            ), "preflight disclosed an identity"
+            observations.append(observation)
+        if scenario == "nonexportable":
+            nonisolated = subprocess.run(
+                [
+                    sys.executable,
+                    "-B",
+                    str(ROOT / "scripts/preflight_v3_evaluator_identity.py"),
+                    "--expected-process-sid",
+                    expected["sid"],
+                    "--expected-cng-key-id",
+                    expected["key_id"],
+                    "--cng-key-name",
+                    record["key_name"],
+                ],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=60,
+            )
+            assert nonisolated.returncode == 1 and not nonisolated.stderr
+            refused = json.loads(nonisolated.stdout)
+            assert refused["reason"] == "isolated_python_required"
+            assert not refused["process_sid_matches"] and not refused["provider_reattested"]
+            assert all(
+                value not in nonisolated.stdout
+                for value in (expected["sid"], expected["key_id"], record["key_name"])
+            ), "nonisolated refusal disclosed an identity"
+            observations.append(refused)
+    assert record["cleanup_verified"]
+    evidence = tmp_path / "native-cng-identity-evidence"
+    evidence.mkdir()
+    (evidence / f"preflight-{scenario}.json").write_text(
+        json.dumps(
+            {"scenario": scenario, "cleanup_verified": True, "observations": observations}, indent=2
+        )
+        + "\n",
+        encoding="utf-8",
+    )
