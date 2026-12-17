@@ -293,7 +293,6 @@ def _bootstrap_benchmark(database_path: Path, trial_ordinal: int) -> tuple[Any, 
         ACTOR,
         NOW,
         _append_config,
-        _capacity_manifest,
         _field,
         _ingest_field,
         _pipeline,
@@ -375,7 +374,7 @@ def _bootstrap_benchmark(database_path: Path, trial_ordinal: int) -> tuple[Any, 
     )
     signer = P256EphemeralSigner.generate(f"integrity-key:r158-{trial_ordinal}")
     trust_store = IntegrityTrustStore((signer.identity,))
-    capacity = _capacity_manifest()
+    capacity = CapacityManifest.load(CAPACITY_PATH)
     capacity_authority = seal_field_capacity_authority(
         capacity,
         bundle_digest=canonical_digest({"bundle_id": "bundle:verified"}),

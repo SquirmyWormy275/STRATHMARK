@@ -15,6 +15,9 @@ import roots, and checks all wheel Python source against the candidate checkout.
 It loads the verified package before admitting the source benchmark and synthetic
 fixtures. After all five trials, every loaded STRATHMARK module must originate
 inside that installation and match the wheel bytes.
+The application remains outside the checkout during the installed regression;
+bootstrap reads the already digest-bound capacity file by its absolute candidate
+path, so a same-name file in the caller's working directory cannot replace it.
 
 The v2 benchmark receipt binds the wheel SHA256, complete package inventory,
 loaded module origins, timings and existing source/authority digests. The release
@@ -68,7 +71,7 @@ V2 calculation and receipts, frozen V7 contract, models and consumer source pins
 are unchanged. Source fixture code remains a declared benchmark input; the test
 does not claim live Formula/ML/council operation or measured sporting accuracy.
 
-The focused artifact-binding and release-verifier suite passed 50 tests locally
+The focused artifact-binding and release-verifier suite passed 51 tests locally
 on Linux/Python 3.13.15. That includes building and installing the actual wheel,
 reaching the preserved Windows-host refusal, substituted-wheel/source/module
 refusals, package/resource tampering, injected dependency shadows, and the existing

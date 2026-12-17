@@ -167,6 +167,25 @@ def test_installed_driver_requires_explicit_synthetic_rehearsal(tmp_path):
     assert not (tmp_path / "work").exists() and not (tmp_path / "receipt.json").exists()
 
 
+def test_real_bootstrap_uses_candidate_capacity_outside_checkout(tmp_path, monkeypatch):
+    from scripts import benchmark_v3_result_to_ready as benchmark
+
+    # The installed driver deliberately runs outside the checkout. A caller's
+    # same-name file must never replace the already digest-bound candidate data.
+    outside = tmp_path / "outside"
+    decoy = outside / "benchmarks/v3/job_capacity_manifest.json"
+    decoy.parent.mkdir(parents=True)
+    decoy.write_text('{"untrusted_caller_data":true}')
+    monkeypatch.chdir(outside)
+    _store, heat, _build, _lifecycle = benchmark._bootstrap_benchmark(
+        tmp_path / "bootstrap.sqlite3", 1
+    )
+    candidate = benchmark.CapacityManifest.load(benchmark.CAPACITY_PATH)
+    assert heat.max_field_entrants == candidate.max_field_entrants
+    assert Path.cwd() == outside
+    assert decoy.read_text() == '{"untrusted_caller_data":true}'
+
+
 def test_real_driver_binds_installed_wheel_and_preserves_windows_gate(tmp_path):
     root = Path(__file__).resolve().parents[3]
     subprocess.run(
