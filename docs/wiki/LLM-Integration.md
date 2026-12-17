@@ -10,6 +10,8 @@
 
 Installing Ollama, an LLM extra or a model does not make it part of a competition's
 numeric prediction. Linux V3 fields require explicit review with the council absent.
+The [degraded-review evidence](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_DEGRADED_REVIEW_EVIDENCE.md)
+provides the executable approval matrix, exact-binding and restart checks.
 
 ## The council design
 

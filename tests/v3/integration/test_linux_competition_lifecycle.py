@@ -219,7 +219,7 @@ def test_learned_formula_change_cannot_rebind_an_existing_competition(competitio
     assert invoke(runtime, context, "field", request) == receipt
 
 
-def approve_and_issue(runtime, context, receipt):
+def approval_payload(runtime, context, receipt):
     page = invoke(runtime, context, "approval_page", {"offset": 0, "limit": 100})
     row = next(row for row in page["rows"] if row["receipt_id"] == receipt["receipt_id"])
     binding = {
@@ -232,27 +232,26 @@ def approve_and_issue(runtime, context, receipt):
         "call_order": row["call_order"],
     }
     action = "individual_accept" if row["classification"] == "red" else "degraded_batch_accept"
-    decision = invoke(
-        runtime,
-        context,
-        "approve",
-        {
-            "schema_version": "strathmark-v3-approval-decision-request-v1",
-            "tournament_id": context["scope_id"],
-            "snapshot_id": page["snapshot_id"],
-            "action": action,
-            "selected": [binding],
-            "excluded": [],
-            "actor_metadata": {
-                "asserted_actor_id": "synthetic-judge",
-                "trust_model": "local_os_user",
-            },
-            "reason_code": "synthetic_deliberate_review",
-            "superseded_receipt_id": None,
-            "decided_at_utc": "2026-10-02T21:00:00.000Z",
-            "deadline_ms": 10000,
+    return {
+        "schema_version": "strathmark-v3-approval-decision-request-v1",
+        "tournament_id": context["scope_id"],
+        "snapshot_id": page["snapshot_id"],
+        "action": action,
+        "selected": [binding],
+        "excluded": [],
+        "actor_metadata": {
+            "asserted_actor_id": "synthetic-judge",
+            "trust_model": "local_os_user",
         },
-    )
+        "reason_code": "synthetic_deliberate_review",
+        "superseded_receipt_id": None,
+        "decided_at_utc": "2026-10-02T21:00:00.000Z",
+        "deadline_ms": 10000,
+    }
+
+
+def approve_and_issue(runtime, context, receipt):
+    decision = invoke(runtime, context, "approve", approval_payload(runtime, context, receipt))
     assert decision["issued"] is False
     return invoke(
         runtime,
@@ -268,6 +267,35 @@ def approve_and_issue(runtime, context, receipt):
             "deadline_ms": 10000,
         },
     )
+
+
+def test_council_review_is_exact_atomic_and_recoverable_before_separate_issue(competition):
+    from copy import deepcopy
+
+    runtime, context, request, root = competition
+    receipt = invoke(runtime, context, "field", request)
+    payload = approval_payload(runtime, context, receipt)
+    before = runtime.store.state()
+    with pytest.raises(LinuxLifecycleError, match="explicit degraded or individual review"):
+        invoke(runtime, context, "approve", {**payload, "action": "ordinary_batch_accept"})
+    assert runtime.store.state() == before
+    changed = deepcopy(payload)
+    changed["selected"][0]["row_digest"] = "0" * 64
+    with pytest.raises(LinuxLifecycleError, match="binding differs"):
+        invoke(runtime, context, "approve", changed)
+    assert runtime.store.state() == before
+
+    accepted = invoke(runtime, context, "approve", payload, key="test:explicit-review")
+    assert accepted["issued"] is False
+    after = runtime.store.state()
+    field = after["roots"][context["scope_id"]]["fields"][request["field_id"]]
+    assert field["issue"] is None
+    restarted = LinuxCompetitionRuntime(root=root, ml_bundle=runtime.bundle_root)
+    assert invoke(restarted, context, "approve", payload, key="test:explicit-review") == accepted
+    assert restarted.store.state() == after
+    with pytest.raises(LinuxLifecycleError, match="snapshot is stale"):
+        invoke(restarted, context, "approve", payload, key="test:new-stale-review")
+    assert restarted.store.state() == after
 
 
 def settle(runtime, context, receipt, issue, *, results=None, observed_at=None):
