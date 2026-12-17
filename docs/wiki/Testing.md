@@ -58,3 +58,6 @@ live test database.
 verification procedure. A rehearsal is bound to its committed source, exact wheel,
 dependencies and machine. Passing portable tests does not provision Windows production
 keys or qualify the operational council/factory.
+The [exact-wheel timing check](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/RESULT_TO_READY_WHEEL_EVIDENCE.md)
+also binds the result-to-ready modules and resources to the installed candidate;
+it does not replace the remaining machine or production-identity gates.

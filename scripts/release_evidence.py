@@ -434,7 +434,7 @@ def _verify_proof(
             "windows_capacity",
             "thermal_memory_storage_stress",
         }:
-            _verify_machine_receipt(name, path=path, root=root)
+            _verify_machine_receipt(name, path=path, root=root, wheel=wheel)
     if name == "installed_artifact" and artifacts != {"wheel_sha256": wheel["sha256"]}:
         raise ValueError("installed artifact proof substituted a source-only digest")
     if name == "installed_artifact" and artifact_files != {"wheel_sha256": wheel["path"]}:
@@ -579,12 +579,13 @@ def _verify_operation_argv(
             "pip",
             "install",
             "--no-deps",
+            "--no-compile",
             "--disable-pip-version-check",
             "--target",
         ]
         if list(argv[: len(expected)]) != expected or len(argv) != len(expected) + 3:
             raise ValueError("wheel installation command differs")
-        if not argv[len(expected)].startswith(f"{run_directory}/"):
+        if argv[len(expected)] != f"{run_directory}/installed-wheel":
             raise ValueError("wheel installation target escaped the isolated run directory")
         if argv[-2] != "--" or Path(argv[-1]).name != Path(str(wheel["path"])).name:
             raise ValueError("wheel installation did not bind the candidate wheel")
@@ -600,7 +601,7 @@ def _verify_operation_argv(
         "windows_stress_benchmark",
     }:
         script = {
-            "result_to_ready_benchmark": "scripts/benchmark_v3_result_to_ready.py",
+            "result_to_ready_benchmark": "scripts/benchmark_v3_installed_result_to_ready.py",
             "windows_capacity_benchmark": "scripts/benchmark_v3_field_assembly.py",
             "windows_stress_benchmark": "scripts/run_v3_windows_stress.py",
         }[operation]
@@ -610,9 +611,11 @@ def _verify_operation_argv(
         if not argv[3].startswith(f"{run_directory}/"):
             raise ValueError("machine benchmark output escaped the isolated run directory")
         if operation == "result_to_ready_benchmark" and (
-            len(argv) != 6
+            len(argv) != 10
             or argv[4] != "--work-root"
             or not argv[5].startswith(f"{run_directory}/")
+            or list(argv[6:])
+            != ["--installed-root", f"{run_directory}/installed-wheel", "--wheel", wheel["path"]]
         ):
             raise ValueError("result-to-ready work root escaped the isolated run directory")
         return
@@ -661,7 +664,7 @@ def _resolve_repository_path(root: Path, relative: str) -> Path:
     return resolved
 
 
-def _verify_machine_receipt(name: str, *, path: Path, root: Path) -> None:
+def _verify_machine_receipt(name: str, *, path: Path, root: Path, wheel: Mapping[str, Any]) -> None:
     encoded = path.read_bytes()
     try:
         value = json.loads(encoded)
@@ -670,7 +673,7 @@ def _verify_machine_receipt(name: str, *, path: Path, root: Path) -> None:
     if not isinstance(value, Mapping):
         raise ValueError(f"machine evidence receipt is not an object: {name}")
     if name == "result_to_ready":
-        _verify_result_to_ready_receipt(value, root=root)
+        _verify_result_to_ready_receipt(value, root=root, wheel=wheel)
     elif name == "windows_capacity":
         _verify_capacity_receipt(value, root=root)
     else:
@@ -722,9 +725,11 @@ def _verify_capacity_receipt(value: Mapping[str, Any], *, root: Path) -> None:
         raise ValueError("Windows capacity source pin is stale")
 
 
-def _verify_result_to_ready_receipt(value: Mapping[str, Any], *, root: Path) -> None:
+def _verify_result_to_ready_receipt(
+    value: Mapping[str, Any], *, root: Path, wheel: Mapping[str, Any]
+) -> None:
     if (
-        value.get("schema_version") != "strathmark-v3-result-to-ready-benchmark-v1"
+        value.get("schema_version") != "strathmark-v3-result-to-ready-benchmark-v2"
         or value.get("status") != "passed"
         or value.get("repetitions") != 5
         or value.get("limits") != {"result_to_ready_ms_inclusive": 120_000}
@@ -743,6 +748,7 @@ def _verify_result_to_ready_receipt(value: Mapping[str, Any], *, root: Path) -> 
             "result_to_ready_within_budget",
             "all_trials_completed",
             "exact_source_bindings",
+            "exact_installed_wheel",
         }
         or any(item is not True for item in gates.values())
     ):
@@ -780,6 +786,51 @@ def _verify_result_to_ready_receipt(value: Mapping[str, Any], *, root: Path) -> 
             raise ValueError("result-to-ready trial evidence differs")
     if _contains_mapping_key(value, "ready_ms"):
         raise ValueError("result-to-ready evidence contains a synthetic readiness timestamp")
+    from scripts.benchmark_v3_installed_result_to_ready import wheel_package_files
+
+    package_files = wheel_package_files(_resolve_repository_path(root, wheel["path"]))
+    identity = value.get("installed_wheel")
+    if (
+        not isinstance(identity, Mapping)
+        or set(identity)
+        != {
+            "wheel_sha256",
+            "package_files_digest",
+            "package_file_count",
+            "module_origins",
+            "module_origins_digest",
+        }
+        or identity.get("wheel_sha256") != wheel["sha256"]
+        or identity.get("package_files_digest") != canonical_digest(package_files)
+        or identity.get("package_file_count") != len(package_files)
+    ):
+        raise ValueError("result-to-ready installed wheel binding differs")
+    origins = identity.get("module_origins")
+    required_modules = {
+        "strathmark",
+        "strathmark.v3.application.settlement",
+        "strathmark.v3.application.lifecycle",
+        "strathmark.v3.application.pipeline_builder",
+        "strathmark.v3.application.field_assembly",
+        "strathmark.v3.application.approval",
+        "strathmark.v3.domain.optimizer",
+        "strathmark.v3.infrastructure.sqlite.event_store",
+        "strathmark.v3.infrastructure.sqlite.jobs",
+        "strathmark.v3.infrastructure.sqlite.projections",
+    }
+    if (
+        not isinstance(origins, Mapping)
+        or not required_modules.issubset(origins)
+        or identity.get("module_origins_digest") != canonical_digest(origins)
+        or any(
+            relative not in package_files
+            or relative.removesuffix(".py").removesuffix("/__init__").replace("/", ".") != name
+            for name, relative in origins.items()
+            if isinstance(relative, str)
+        )
+        or any(not isinstance(relative, str) for relative in origins.values())
+    ):
+        raise ValueError("result-to-ready loaded module origins differ from the candidate wheel")
 
 
 def _contains_mapping_key(value: object, key: str) -> bool:
