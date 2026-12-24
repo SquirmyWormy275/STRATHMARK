@@ -16,7 +16,7 @@
       },
       "cohort_radii": {
         "UH": {
-          "4+": 0.8039050221209303
+          "4+": 0.7862076385675598
         }
       },
       "event_counts": {
@@ -24,10 +24,10 @@
         "UH": 104
       },
       "event_radii": {
-        "UH": 0.7915995798179947
+        "UH": 0.7849400954954002
       },
       "global_count": 150,
-      "global_radius": 0.760651733560934,
+      "global_radius": 0.7561604218980875,
       "max_evidence_date": "2025-05-31",
       "nominal_coverage": 0.9,
       "version": "prediction-v2-calibration-2025h1"
@@ -39,20 +39,20 @@
             "claim_eligible": true,
             "count": 46,
             "coverage_90": 0.9782608695652174,
-            "mae_seconds": 33.475635309024845,
-            "mean_interval_width_seconds": 167.6968214884903,
-            "median_absolute_error_seconds": 21.770852483283488,
-            "rmse_seconds": 43.964751650017675,
+            "mae_seconds": 33.52207098232575,
+            "mean_interval_width_seconds": 166.91578682542712,
+            "median_absolute_error_seconds": 21.415929483416424,
+            "rmse_seconds": 43.81965126342382,
             "sample_label": "cohort_claim_eligible"
           },
           "UH": {
             "claim_eligible": true,
             "count": 104,
-            "coverage_90": 0.9423076923076923,
-            "mae_seconds": 30.757254431335415,
-            "mean_interval_width_seconds": 154.6092364479699,
-            "median_absolute_error_seconds": 22.208052780919346,
-            "rmse_seconds": 39.631208133080584,
+            "coverage_90": 0.9519230769230769,
+            "mae_seconds": 30.6208236967452,
+            "mean_interval_width_seconds": 155.3391252873307,
+            "median_absolute_error_seconds": 22.241069304658772,
+            "rmse_seconds": 39.29546985227061,
             "sample_label": "cohort_claim_eligible"
           }
         },
@@ -61,30 +61,30 @@
             "claim_eligible": false,
             "count": 15,
             "coverage_90": 1.0,
-            "mae_seconds": 59.61528086935421,
-            "mean_interval_width_seconds": 249.43559042689438,
-            "median_absolute_error_seconds": 57.15790511477039,
-            "rmse_seconds": 69.0117322645634,
+            "mae_seconds": 58.99178138822768,
+            "mean_interval_width_seconds": 250.30048812819314,
+            "median_absolute_error_seconds": 55.43266426252505,
+            "rmse_seconds": 68.32558350529065,
             "sample_label": "insufficient_cohort_sample"
           },
           "1-3": {
             "claim_eligible": true,
             "count": 48,
             "coverage_90": 1.0,
-            "mae_seconds": 32.902733938723905,
-            "mean_interval_width_seconds": 183.78802947106502,
-            "median_absolute_error_seconds": 21.713374984832534,
-            "rmse_seconds": 41.58422996975583,
+            "mae_seconds": 32.90219575406356,
+            "mean_interval_width_seconds": 183.8925367692824,
+            "median_absolute_error_seconds": 21.656834881499144,
+            "rmse_seconds": 41.425489058752234,
             "sample_label": "cohort_claim_eligible"
           },
           "4+": {
             "claim_eligible": true,
             "count": 87,
-            "coverage_90": 0.9195402298850575,
-            "mae_seconds": 26.03532463189616,
-            "mean_interval_width_seconds": 129.0810931959182,
-            "median_absolute_error_seconds": 19.80865959508806,
-            "rmse_seconds": 33.530903172159235,
+            "coverage_90": 0.9310344827586207,
+            "mae_seconds": 26.00458405321861,
+            "mean_interval_width_seconds": 129.33386364371935,
+            "median_absolute_error_seconds": 19.830646443591192,
+            "rmse_seconds": 33.308067447971915,
             "sample_label": "cohort_claim_eligible"
           }
         }
@@ -92,11 +92,11 @@
       "global": {
         "claim_eligible": true,
         "count": 150,
-        "coverage_90": 0.9533333333333334,
-        "mae_seconds": 31.59089123382684,
-        "mean_interval_width_seconds": 158.62276252706283,
-        "median_absolute_error_seconds": 22.208052780919346,
-        "rmse_seconds": 41.00887450889145,
+        "coverage_90": 0.96,
+        "mae_seconds": 31.510539530989906,
+        "mean_interval_width_seconds": 158.8893014923469,
+        "median_absolute_error_seconds": 22.241069304658772,
+        "rmse_seconds": 40.73633720973003,
         "sample_label": "global_claim_eligible"
       }
     }
@@ -123,21 +123,21 @@
           "SB": {
             "claim_eligible": true,
             "count": 106,
-            "coverage_90": 0.9150943396226415,
-            "mae_seconds": 19.33922705360888,
-            "mean_interval_width_seconds": 67.05898778912778,
-            "median_absolute_error_seconds": 7.877772603387617,
-            "rmse_seconds": 35.68731494465437,
+            "coverage_90": 0.9056603773584906,
+            "mae_seconds": 19.61403785090149,
+            "mean_interval_width_seconds": 67.16301717549572,
+            "median_absolute_error_seconds": 7.720212024451081,
+            "rmse_seconds": 35.919997137732544,
             "sample_label": "cohort_claim_eligible"
           },
           "UH": {
             "claim_eligible": true,
             "count": 125,
             "coverage_90": 0.888,
-            "mae_seconds": 28.788135226534425,
-            "mean_interval_width_seconds": 89.78145399390128,
-            "median_absolute_error_seconds": 13.098900211223025,
-            "rmse_seconds": 49.055752268939244,
+            "mae_seconds": 28.830542639047515,
+            "mean_interval_width_seconds": 88.94670519872766,
+            "median_absolute_error_seconds": 13.396423374065751,
+            "rmse_seconds": 49.10873844677412,
             "sample_label": "cohort_claim_eligible"
           }
         },
@@ -146,30 +146,30 @@
             "claim_eligible": true,
             "count": 33,
             "coverage_90": 0.9090909090909091,
-            "mae_seconds": 44.44984929432193,
-            "mean_interval_width_seconds": 112.30917911974491,
-            "median_absolute_error_seconds": 20.638669284262654,
-            "rmse_seconds": 63.86286419746461,
+            "mae_seconds": 44.57866875729969,
+            "mean_interval_width_seconds": 111.91092765877202,
+            "median_absolute_error_seconds": 20.293722479272333,
+            "rmse_seconds": 64.08714033591534,
             "sample_label": "cohort_claim_eligible"
           },
           "1-3": {
             "claim_eligible": true,
             "count": 86,
             "coverage_90": 0.8372093023255814,
-            "mae_seconds": 32.294857256326715,
-            "mean_interval_width_seconds": 96.66339126048832,
-            "median_absolute_error_seconds": 14.68168316872351,
-            "rmse_seconds": 53.55153116933817,
+            "mae_seconds": 32.49884479170689,
+            "mean_interval_width_seconds": 95.88525175939192,
+            "median_absolute_error_seconds": 15.526137987728609,
+            "rmse_seconds": 53.66388918269837,
             "sample_label": "cohort_claim_eligible"
           },
           "4+": {
             "claim_eligible": true,
             "count": 112,
-            "coverage_90": 0.9464285714285714,
-            "mae_seconds": 12.538144823594846,
-            "mean_interval_width_seconds": 56.354284781532364,
-            "median_absolute_error_seconds": 5.770490289145869,
-            "rmse_seconds": 22.07758805247053,
+            "coverage_90": 0.9375,
+            "mae_seconds": 12.650974294632281,
+            "mean_interval_width_seconds": 56.23594380710996,
+            "median_absolute_error_seconds": 5.886355523034835,
+            "rmse_seconds": 22.16504065089473,
             "sample_label": "cohort_claim_eligible"
           }
         }
@@ -177,11 +177,11 @@
       "global": {
         "claim_eligible": true,
         "count": 231,
-        "coverage_90": 0.9004329004329005,
-        "mae_seconds": 24.452272601728765,
-        "mean_interval_width_seconds": 79.35469460989265,
-        "median_absolute_error_seconds": 10.654017782704834,
-        "rmse_seconds": 43.43519356853256,
+        "coverage_90": 0.8961038961038961,
+        "mae_seconds": 24.601323991673148,
+        "mean_interval_width_seconds": 78.95072714477705,
+        "median_absolute_error_seconds": 10.704977605252012,
+        "rmse_seconds": 43.555439150349265,
         "sample_label": "global_claim_eligible"
       }
     },

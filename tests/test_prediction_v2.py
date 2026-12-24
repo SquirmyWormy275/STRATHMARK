@@ -525,6 +525,45 @@ def test_within_competitor_fit_prevents_simpsons_paradox_diameter_inversion():
     )
 
 
+def test_diameter_slope_controls_for_within_competitor_wood_properties():
+    """Stage 1 must control for changing timber properties within a competitor."""
+    rows = []
+    start = date(2022, 1, 1)
+    # Within each competitor, diameter varies alongside wood hardness in a pattern
+    # that would drive a univariate within-competitor diameter regression negative.
+    pattern = [
+        (300.0 * math.exp(-0.15), 1.0, "S01"),
+        (300.0 * math.exp(-0.05), -1.0, "S02"),
+        (300.0 * math.exp(0.05), 1.0, "S01"),
+        (300.0 * math.exp(0.15), -1.0, "S02"),
+    ]
+    for comp_idx in range(15):
+        ability = -0.3 + 0.04 * comp_idx
+        for event, base in (("SB", 40.0), ("UH", 55.0)):
+            for step, (diameter, hardness_z, species) in enumerate(pattern):
+                row = _row(
+                    f"W{comp_idx:03d}",
+                    event,
+                    start + timedelta(days=comp_idx * 7 + step * 14),
+                    math.exp(
+                        math.log(base)
+                        + ability
+                        + 2.0 * math.log(diameter / 300.0)
+                        + 0.7 * hardness_z
+                    ),
+                    diameter=diameter,
+                    species=species,
+                )
+                row["janka_hardness"] = 600.0 if hardness_z > 0 else 200.0
+                rows.append(row)
+    frame = pd.DataFrame(rows, columns=MODEL_EVIDENCE_FIELDS)
+    fitted = PredictionV2Model.fit(frame, training_cutoff=date(2024, 1, 1))
+    coefs = dict(zip(fitted.feature_names, fitted.coefficients))
+
+    assert coefs["log_diameter_SB"] > 1.2
+    assert coefs["log_diameter_UH"] > 1.2
+
+
 def test_packaged_v2_core_has_positive_diameter_slopes_and_monotonic_conformal_radii():
     from pathlib import Path
 

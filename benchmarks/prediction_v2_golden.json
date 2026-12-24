@@ -1,6 +1,6 @@
 {
-  "artifact_fingerprint": "9a1adc2bb43b9751e2d220e2aebea087fefe1b9256e11eaa67b9de53bfb3147f",
-  "canonical_request_hash": "af016952f94fb30c390ad51b368cd8e60271ff75af944a92eb12d72b5ffe06de",
+  "artifact_fingerprint": "448fb4dd4d1c7db95aeb39bd8e3f044ab1993fc74e9d2c497684f89537799dc5",
+  "canonical_request_hash": "00f2f6d87e1515c635cca9d50689e8307b816d6174fa16567663bfcec154dc0f",
   "marks": [
     3,
     3
@@ -8,7 +8,7 @@
   "optimizer_metadata": {
     "legacy_objective": [
       1.1920928955078125e-05,
-      20.71666487605873,
+      19.94412466943936,
       0,
       [
         3,
@@ -17,7 +17,7 @@
     ],
     "objective": [
       1.1920928955078125e-05,
-      20.71666487605873,
+      19.94412466943936,
       0,
       [
         3,
@@ -36,12 +36,12 @@
       "competitor_id": "golden-competitor-a",
       "interval": {
         "coverage": 0.9,
-        "lower": 9.553864856112604,
+        "lower": 9.641725969949865,
         "scope": "global",
         "state": "calibrated",
-        "upper": 43.73939733139378
+        "upper": 43.74690987665422
       },
-      "median_seconds": 20.442120511139457,
+      "median_seconds": 20.537665813397425,
       "source": "conditional_population_prior",
       "warnings": []
     },
@@ -49,12 +49,12 @@
       "competitor_id": "golden-competitor-b",
       "interval": {
         "coverage": 0.9,
-        "lower": 8.854099713725157,
+        "lower": 8.939539635351293,
         "scope": "global",
         "state": "calibrated",
-        "upper": 47.19624857445106
+        "upper": 47.18315867125949
       },
-      "median_seconds": 20.442120511139457,
+      "median_seconds": 20.537665813397425,
       "source": "conditional_population_prior",
       "warnings": [
         "unknown_gender"

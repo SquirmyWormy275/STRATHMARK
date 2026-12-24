@@ -1255,9 +1255,10 @@ def _fit_population_coefficients(
     """Fit population coefficients without Simpson's paradox diameter confounding.
 
     Stage 1 estimates each event's log-diameter elasticity using within-competitor
-    demeaned observations (fixed effects) so faster axemen chopping larger blocks
-    cannot invert the physical diameter relationship.  Slopes are clipped to the
-    physical non-negative domain [DIAMETER_SLOPE_MIN, DIAMETER_SLOPE_MAX].
+    demeaned observations (fixed effects) jointly with within-competitor wood-property
+    covariates, so neither competitor skill nor varying timber hardness/species can
+    confound the physical diameter relationship.  Slopes are clipped to the physical
+    non-negative domain [DIAMETER_SLOPE_MIN, DIAMETER_SLOPE_MAX].
     Stage 2 fits intercepts, wood properties, and event-by-gender contrasts via
     Huber-IRLS ridge regression on the diameter-adjusted log times.
     """
@@ -1265,27 +1266,40 @@ def _fit_population_coefficients(
     diameter_slopes = np.zeros(len(_EVENTS), dtype=float)
     events = frame["event"].astype(str).str.upper().to_numpy()
     competitors = frame["competitor_id"].astype(str).to_numpy()
+    # Columns 4..10 are the 6 standardized wood properties plus species_missing.
+    wood_columns = list(range(4, 4 + len(SPECIES_PROPERTY_FIELDS) + 1))
 
     for event_index, event_name in enumerate(_EVENTS):
         column = 2 + event_index
         mask = events == event_name
         if not np.any(mask):
             continue
-        sub_x = matrix[mask, column]
+        sub_cols = [column, *wood_columns]
+        sub_design = matrix[mask][:, sub_cols]
         sub_y = target[mask]
-        grouped = pd.DataFrame({"competitor_id": competitors[mask], "x": sub_x, "y": sub_y})
-        means = grouped.groupby("competitor_id")[["x", "y"]].transform("mean")
-        within_x = (grouped["x"] - means["x"]).to_numpy(dtype=float)
+        col_names = [f"c{i}" for i in range(len(sub_cols))]
+        grouped = pd.DataFrame(sub_design, columns=col_names)
+        grouped["competitor_id"] = competitors[mask]
+        grouped["y"] = sub_y
+        means = grouped.groupby("competitor_id")[col_names + ["y"]].transform("mean")
+        within_design = (grouped[col_names] - means[col_names]).to_numpy(dtype=float)
         within_y = (grouped["y"] - means["y"]).to_numpy(dtype=float)
-        active = np.abs(within_x) > 1e-12
+        penalties = np.array([DIAMETER_WITHIN_RIDGE] + [RIDGE_PENALTY] * len(wood_columns))
+        active = np.abs(within_design[:, 0]) > 1e-12
         if np.any(active):
-            slope = _fit_huber_ridge_1d(within_x[active], within_y[active], DIAMETER_WITHIN_RIDGE)
+            # Include all rows from competitors with variation in diameter or wood properties
+            # so within-competitor wood slopes are estimated accurately alongside diameter.
+            within_active = np.any(np.abs(within_design) > 1e-12, axis=1)
+            slope = _fit_huber_ridge_within(
+                within_design[within_active], within_y[within_active], penalties
+            )[0]
         else:
-            centered_x = sub_x - float(np.mean(sub_x))
+            centered_design = sub_design - np.mean(sub_design, axis=0, keepdims=True)
             centered_y = sub_y - float(np.mean(sub_y))
+            centered_penalties = np.full(len(sub_cols), RIDGE_PENALTY, dtype=float)
             slope = (
-                _fit_huber_ridge_1d(centered_x, centered_y, RIDGE_PENALTY)
-                if float(np.dot(centered_x, centered_x)) > 1e-12
+                _fit_huber_ridge_within(centered_design, centered_y, centered_penalties)[0]
+                if float(np.dot(centered_design[:, 0], centered_design[:, 0])) > 1e-12
                 else 0.0
             )
         diameter_slopes[event_index] = float(np.clip(slope, DIAMETER_SLOPE_MIN, DIAMETER_SLOPE_MAX))
@@ -1301,9 +1315,10 @@ def _fit_population_coefficients(
     return coefficients
 
 
-def _fit_huber_ridge_1d(x: np.ndarray, y: np.ndarray, ridge_penalty: float) -> float:
-    design = x[:, None]
-    penalty = np.array([[ridge_penalty]], dtype=float)
+def _fit_huber_ridge_within(
+    design: np.ndarray, y: np.ndarray, ridge_penalties: np.ndarray
+) -> np.ndarray:
+    penalty = np.diag(ridge_penalties)
     coefficients = _ridge_solve(design, y, np.ones(len(y)), penalty)
     for _ in range(IRLS_MAX_ITERATIONS):
         residuals = y - design @ coefficients
@@ -1318,7 +1333,7 @@ def _fit_huber_ridge_1d(x: np.ndarray, y: np.ndarray, ridge_penalty: float) -> f
             coefficients = updated
             break
         coefficients = updated
-    return float(coefficients[0])
+    return coefficients
 
 
 def _fit_huber_ridge(matrix: np.ndarray, target: np.ndarray) -> np.ndarray:

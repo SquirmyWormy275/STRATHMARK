@@ -299,7 +299,10 @@ class TestGeminiFallback:
             result = call_ollama("hello")
 
         assert result == "GENAI_SDK_OK"
-        fake_genai.Client.assert_called_once_with(api_key="fake-key")
+        fake_genai.Client.assert_called_once_with(
+            api_key="fake-key",
+            http_options={"timeout": 15000},
+        )
         fake_client.models.generate_content.assert_called_once()
 
 
@@ -394,3 +397,55 @@ class TestBoundedOllamaReadAndLockSafety:
         assert lock_acquisitions >= 6
         assert llm._ollama_status["available"] is False
         assert llm._ollama_status["error_shown"] is True
+
+    def test_dripping_non_chunked_ollama_body_respects_total_deadline(self, monkeypatch):
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+        import strathmark.llm as llm
+
+        stop_drip = threading.Event()
+
+        class DrippingHandler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = b'{"response":"' + b"a" * 2000 + b'"}'
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                for idx in range(0, len(body), 8):
+                    if stop_drip.is_set():
+                        break
+                    try:
+                        self.wfile.write(body[idx : idx + 8])
+                        self.wfile.flush()
+                    except OSError:
+                        break
+                    stop_drip.wait(0.03)
+
+            def log_message(self, *_):
+                pass
+
+        capacity = threading.BoundedSemaphore(2)
+        monkeypatch.setattr(llm, "_ollama_capacity", capacity)
+        monkeypatch.setattr(llm, "_OLLAMA_TOTAL_SECONDS", 0.15)
+        monkeypatch.setattr(llm, "_call_gemini", lambda **_: None)
+        server = ThreadingHTTPServer(("127.0.0.1", 0), DrippingHandler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f"http://127.0.0.1:{server.server_port}/api/generate"
+        try:
+            reset_ollama_status()
+            started = time.monotonic()
+            assert call_ollama("drip-test", ollama_url=url) is None
+            assert time.monotonic() - started < 1.0
+            # Worker must have exited promptly on deadline and released its permit.
+            assert capacity.acquire(timeout=1.0)
+            assert capacity.acquire(timeout=1.0)
+            capacity.release()
+            capacity.release()
+        finally:
+            stop_drip.set()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+            reset_ollama_status()

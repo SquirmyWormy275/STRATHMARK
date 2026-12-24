@@ -158,12 +158,38 @@ def _bounded_ollama_json(response, *, started_at):
         if declared is not None and (int(declared) < 0 or int(declared) > maximum):
             raise ValueError("Ollama response exceeds byte budget")
         raw = bytearray()
-        for chunk in response.iter_content(chunk_size=8192):
-            if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
-                raise TimeoutError("Ollama response deadline expired")
-            if len(raw) + len(chunk) > maximum:
-                raise ValueError("Ollama response exceeds byte budget")
-            raw.extend(chunk)
+        raw_stream = getattr(response, "raw", None)
+        read1 = getattr(raw_stream, "read1", None)
+        if callable(read1):
+            # read1(8192) returns whatever bytes are immediately available on the
+            # socket (up to 8 KiB) without blocking to fill the buffer, avoiding
+            # 1-byte syscalls while keeping total-deadline checks responsive on
+            # slow/dripping non-chunked peers.
+            while True:
+                if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+                    raise TimeoutError("Ollama response deadline expired")
+                try:
+                    chunk = read1(8192, decode_content=True)
+                except TypeError:
+                    chunk = read1(8192)
+                if not chunk:
+                    break
+                if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+                    raise TimeoutError("Ollama response deadline expired")
+                if len(raw) + len(chunk) > maximum:
+                    raise ValueError("Ollama response exceeds byte budget")
+                raw.extend(chunk)
+        else:
+            for chunk in response.iter_content(chunk_size=8192):
+                if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+                    raise TimeoutError("Ollama response deadline expired")
+                if not chunk:
+                    continue
+                if len(raw) + len(chunk) > maximum:
+                    raise ValueError("Ollama response exceeds byte budget")
+                raw.extend(chunk)
+        if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+            raise TimeoutError("Ollama response deadline expired")
         return json.loads(raw)
     finally:
         response.close()
@@ -414,7 +440,8 @@ def _call_gemini(
 
     try:
         if genai_sdk is not None:
-            client = genai_sdk.Client(api_key=api_key)
+            timeout_ms = max(1, int(float(llm_config.GEMINI_READ_TIMEOUT) * 1000))
+            client = genai_sdk.Client(api_key=api_key, http_options={"timeout": timeout_ms})
             config: dict = {
                 "temperature": temperature,
                 "max_output_tokens": num_predict,

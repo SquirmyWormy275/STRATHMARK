@@ -3,8 +3,8 @@
   "governance_policy": "fixed canonical-LF digests; governance-only updates reviewed independently from release payload changes",
   "digests": {
     "manifest_sha256": "3c3d7b70ee8e923ad1cd1607b0c6f6846e293a0130619491e82d2bf0741cb3dc",
-    "prelock_sha256": "ef7edfdb13b3101a691d9f696c6bd7300c1c12245d86a43b6bdb889ca452f268",
-    "report_sha256": "887fbfcbfb85c6200dcdd625c15143c809cb5c1393f18e60e6a6c6b8cb2c2a36",
-    "artifact_sha256": "f71128078f4061b433f930acd2b75c03af6a267e1bb408d523fcb15897fd63e2"
+    "prelock_sha256": "5f59ce4db2ec24d3b55b89b199f4a6d0e582e4f6cc3f50c3188172b807240ff3",
+    "report_sha256": "6a94e11a13ef7bd1a264a01f3f3c62d30c7bbd3dfacc0369308d738ccfad2e4b",
+    "artifact_sha256": "6971eb6ea58b80f8c17f71106234fb8135e8e82517bb23211346231b4fd5dd12"
   }
 }
