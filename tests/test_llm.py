@@ -266,8 +266,131 @@ class TestGeminiFallback:
                 "strathmark.llm.requests.post",
                 side_effect=requests.exceptions.ConnectionError(),
             ),
-            mock.patch.dict("sys.modules", {"google.generativeai": None}),
+            mock.patch.dict("sys.modules", {"google.genai": None, "google.generativeai": None}),
         ):
             result = call_ollama("hello")
 
         assert result is None
+
+    def test_google_genai_sdk_invoked_when_present(self, monkeypatch):
+        """Modern google-genai SDK is preferred when installed."""
+        monkeypatch.setenv("GEMINI_API_KEY", "fake-key")
+
+        fake_genai = mock.MagicMock()
+        fake_client = mock.MagicMock()
+        fake_response = mock.MagicMock()
+        fake_response.text = "GENAI_SDK_OK"
+        fake_client.models.generate_content.return_value = fake_response
+        fake_genai.Client.return_value = fake_client
+
+        fake_parent = mock.MagicMock()
+        fake_parent.genai = fake_genai
+
+        with (
+            mock.patch(
+                "strathmark.llm.requests.post",
+                side_effect=requests.exceptions.ConnectionError(),
+            ),
+            mock.patch.dict(
+                "sys.modules",
+                {"google": fake_parent, "google.genai": fake_genai},
+            ),
+        ):
+            result = call_ollama("hello")
+
+        assert result == "GENAI_SDK_OK"
+        fake_genai.Client.assert_called_once_with(api_key="fake-key")
+        fake_client.models.generate_content.assert_called_once()
+
+
+class TestBoundedOllamaReadAndLockSafety:
+    def setup_method(self):
+        reset_ollama_status()
+
+    def test_bounded_ollama_json_uses_chunked_reads_and_enforces_limits(self, monkeypatch):
+        import pytest
+
+        import strathmark.llm as llm
+
+        observed_chunk_sizes: list[int] = []
+
+        class FakeResponse:
+            def __init__(self, chunks, headers=None):
+                self._chunks = chunks
+                self.headers = headers or {}
+                self.closed = False
+
+            def iter_content(self, chunk_size=1):
+                observed_chunk_sizes.append(chunk_size)
+                yield from self._chunks
+
+            def close(self):
+                self.closed = True
+
+        ok_response = FakeResponse([b'{"response": ', b'"hello"}'])
+        parsed = llm._bounded_ollama_json(ok_response, started_at=time.monotonic())
+        assert parsed == {"response": "hello"}
+        assert ok_response.closed is True
+        assert observed_chunk_sizes == [8192]
+
+        oversized = FakeResponse([b"x" * 600_000, b"y" * 600_000])
+        with pytest.raises(ValueError, match="byte budget"):
+            llm._bounded_ollama_json(oversized, started_at=time.monotonic())
+        assert oversized.closed is True
+
+        monkeypatch.setattr(llm, "_OLLAMA_TOTAL_SECONDS", 0.0)
+        expired = FakeResponse([b"{}"])
+        with pytest.raises(TimeoutError, match="deadline"):
+            llm._bounded_ollama_json(expired, started_at=time.monotonic() - 1.0)
+        assert expired.closed is True
+
+    def test_call_ollama_concurrent_status_updates_hold_lock(self, monkeypatch):
+        import strathmark.llm as llm
+
+        monkeypatch.delenv("STRATHMARK_OLLAMA_URL", raising=False)
+        monkeypatch.delenv("OLLAMA_HOST", raising=False)
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+
+        lock_acquisitions = 0
+        real_lock = threading.Lock()
+
+        class TrackingLock:
+            def __enter__(self):
+                nonlocal lock_acquisitions
+                real_lock.acquire()
+                lock_acquisitions += 1
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                real_lock.release()
+                return False
+
+        monkeypatch.setattr(llm, "_ollama_lock", TrackingLock())
+        monkeypatch.setattr(llm, "_ollama_capacity", threading.BoundedSemaphore(8))
+        reset_ollama_status()
+
+        barrier = threading.Barrier(6)
+        errors: list[BaseException] = []
+
+        def worker():
+            try:
+                barrier.wait(timeout=2)
+                result = call_ollama("concurrent-check")
+                assert result is None
+            except BaseException as exc:
+                errors.append(exc)
+
+        with mock.patch(
+            "strathmark.llm.requests.post",
+            side_effect=requests.exceptions.ConnectionError("refused"),
+        ):
+            threads = [threading.Thread(target=worker) for _ in range(6)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(timeout=5)
+
+        assert not errors
+        assert lock_acquisitions >= 6
+        assert llm._ollama_status["available"] is False
+        assert llm._ollama_status["error_shown"] is True
