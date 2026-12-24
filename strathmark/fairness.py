@@ -172,8 +172,8 @@ def get_ai_assessment_of_handicaps(analysis: Dict[str, Any]) -> str:
     ideal_win_rate = 100.0 / len(competitors)
 
     deviations = {name: pct - ideal_win_rate for name, pct in winner_pcts.items()}
-    most_favored = max(deviations, key=deviations.get)
-    most_disadvantaged = min(deviations, key=deviations.get)
+    most_favored = max(deviations, key=lambda name: deviations[name])
+    most_disadvantaged = min(deviations, key=lambda name: deviations[name])
 
     winner_data = "\n".join(
         f"  - {name}: {pct:.2f}% win rate (deviation: {deviations[name]:+.2f}%)"

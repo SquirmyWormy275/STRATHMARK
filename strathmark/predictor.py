@@ -35,7 +35,7 @@ import statistics as _statistics
 import threading as _threading
 import time as _time
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional
 
@@ -822,8 +822,8 @@ class MLModel:
     is applied to training samples so recent results influence the model more.
     """
 
-    def __init__(self):
-        self._models: Dict[str, object] = {}  # 'SB' and/or 'UH' -> xgb model
+    def __init__(self) -> None:
+        self._models: Dict[str, Any] = {}  # 'SB' and/or 'UH' -> xgb model
         self._calibrator: IsotonicCalibrator = IsotonicCalibrator()
         self._training_data_size: int = 0
         self._cv_metrics: Dict[str, Optional[dict]] = {"SB": None, "UH": None}
@@ -1319,15 +1319,15 @@ class MLModel:
 
         # Most recent result and days since last
         dated_history = sorted(
-            [h for h in event_history if h.result_date is not None],
-            key=lambda h: h.result_date,
+            [(h.result_date, h) for h in event_history if h.result_date is not None],
+            key=lambda pair: pair[0],
         )
-        comp_recent = dated_history[-1].time_seconds if dated_history else comp_avg
+        comp_recent = dated_history[-1][1].time_seconds if dated_history else comp_avg
         if len(dated_history) >= 2:
-            days_since_last = (dated_history[-1].result_date - dated_history[-2].result_date).days
+            days_since_last = float((dated_history[-1][0] - dated_history[-2][0]).days)
         else:
             days_since_last = 365.0
-        days_since_last = max(0.0, min(1000.0, float(days_since_last)))
+        days_since_last = max(0.0, min(1000.0, days_since_last))
 
         # Size deviation from competitor's median
         size_deviation = float(wood.diameter_mm) - comp_median_diam
@@ -1745,8 +1745,8 @@ def _retired_predict_with_llm(
     event_code: str,
     baseline_time: float,
     ollama_url: str = "http://localhost:11434",
-    model: str = None,
-    timeout: int = None,
+    model: Optional[str] = None,
+    timeout: Optional[int] = None,
     tournament_weighted: bool = False,
     historical_baseline: Optional[float] = None,
     wood_df: Optional[pd.DataFrame] = None,
@@ -1868,8 +1868,8 @@ def predict_with_llm(
     event_code: str,
     baseline_time: float,
     ollama_url: str = "http://localhost:11434",
-    model: str = None,
-    timeout: int = None,
+    model: Optional[str] = None,
+    timeout: Optional[int] = None,
     tournament_weighted: bool = False,
     historical_baseline: Optional[float] = None,
     wood_df: Optional[pd.DataFrame] = None,
@@ -1966,13 +1966,13 @@ def _apply_form_trajectory(
     # Get dated results for this event (exclude timeouts)
     dated = sorted(
         [
-            r
+            (r.result_date, r)
             for r in competitor.history
             if r.event_code.upper() == event_code.upper()
             and r.result_date is not None
             and r.time_seconds <= rules.MAX_TIME_LIMIT_SECONDS
         ],
-        key=lambda r: r.result_date,
+        key=lambda pair: pair[0],
     )
 
     if len(dated) < 3:
@@ -1982,17 +1982,12 @@ def _apply_form_trajectory(
     recent = dated[-5:]
 
     # Convert dates to days since first result in window
-    ref_date = recent[0].result_date
+    ref_raw = recent[0][0]
+    ref = ref_raw.date() if isinstance(ref_raw, datetime) else ref_raw
     xs = []
     ys = []
-    for r in recent:
-        rd = r.result_date
-        # Normalize to plain date for consistent subtraction
-        if hasattr(rd, "date") and callable(rd.date):
-            rd = rd.date()
-        ref = ref_date
-        if hasattr(ref, "date") and callable(ref.date):
-            ref = ref.date()
+    for raw_date, r in recent:
+        rd = raw_date.date() if isinstance(raw_date, datetime) else raw_date
         delta = (rd - ref).days if isinstance(rd, date) else 0
         xs.append(float(delta))
         ys.append(r.time_seconds)
@@ -2019,15 +2014,10 @@ def _apply_form_trajectory(
         return result
 
     # Compute days since last result
-    last_date = recent[-1].result_date
+    last_raw = recent[-1][0]
     today = date.today()
-    if isinstance(last_date, date):
-        # Normalize pandas Timestamp / datetime to plain date for subtraction
-        if hasattr(last_date, "date"):
-            last_date = last_date.date()
-        days_since_last = (today - last_date).days
-    else:
-        days_since_last = 30
+    last_date = last_raw.date() if isinstance(last_raw, datetime) else last_raw
+    days_since_last = (today - last_date).days if isinstance(last_date, date) else 30
 
     # Projected change over time since last result
     adjustment = slope_per_day * days_since_last
@@ -2415,7 +2405,9 @@ def _deprecated_expected_error_selection(
 
     # Gather scoreable candidates (ml, llm, baseline; not panel unless nothing else)
     primary_keys = ["ml", "llm", "baseline"]
-    candidates = [all_predictions[k] for k in primary_keys if all_predictions.get(k) is not None]
+    candidates: list[PredictionResult] = [
+        pred for k in primary_keys if (pred := all_predictions.get(k)) is not None
+    ]
 
     if not candidates:
         # Fall back to panel mark
@@ -2770,12 +2762,13 @@ def get_all_predictions(
     resolved_context, cutoff, bundle, engine = _prediction_runtime(
         context, prediction_bundle, prediction_provider
     )
+    panel_projection = _panel_prediction(event, cutoff, bundle)
     projections: Dict[str, Optional[PredictionResult]] = {
         "manual": _manual_prediction(competitor, cutoff),
         "llm": None,
         "ml": None,
         "baseline": None,
-        "panel": _panel_prediction(event, cutoff, bundle),
+        "panel": panel_projection,
     }
     if engine == "legacy":
         projections["baseline"] = _legacy_baseline_projection(competitor, wood, event, cutoff)
@@ -2805,10 +2798,10 @@ def get_all_predictions(
             ),
         )
     except Exception:
-        projections["panel"].warnings = list(
-            dict.fromkeys((*projections["panel"].warnings, "core_prediction_failed"))
+        panel_projection.warnings = list(
+            dict.fromkeys((*panel_projection.warnings, "core_prediction_failed"))
         )
-        projections["panel"].degraded = True
+        panel_projection.degraded = True
         return projections
 
     baseline = _distribution_result(

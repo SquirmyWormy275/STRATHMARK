@@ -148,7 +148,7 @@ import os
 import re
 import statistics
 from datetime import date
-from typing import Any, Dict, List, Mapping, Optional
+from typing import Any, Dict, List, Mapping, Optional, TypeGuard
 
 import pandas as pd
 
@@ -1720,7 +1720,7 @@ def _require_exact_fields(record: Mapping[str, Any], expected: set[str], label: 
         raise ValueError(f"invalid {label} fields: missing={missing}, extra={extras}")
 
 
-def _is_json_number(value: Any) -> bool:
+def _is_json_number(value: Any) -> TypeGuard[int | float]:
     return not isinstance(value, bool) and isinstance(value, (int, float)) and math.isfinite(value)
 
 
@@ -1911,7 +1911,7 @@ def _validate_legacy_mirror_payload(payload: Mapping[str, Any]) -> None:
             "settled_at",
         }
         if not all(
-            isinstance(settlement.get(key), str) and settlement.get(key).strip()
+            isinstance(raw_str := settlement.get(key), str) and bool(raw_str.strip())
             for key in required_strings
         ):
             raise ValueError("invalid ledger settlement JSON types")
@@ -1935,7 +1935,7 @@ def _validate_legacy_mirror_payload(payload: Mapping[str, Any]) -> None:
         if supersedes is not None and (not isinstance(supersedes, str) or not supersedes.strip()):
             raise ValueError("invalid ledger settlement supersession")
         payload_hash = settlement.get("payload_hash")
-        if not re.fullmatch(r"[0-9a-f]{64}", payload_hash):
+        if not isinstance(payload_hash, str) or not re.fullmatch(r"[0-9a-f]{64}", payload_hash):
             raise ValueError("invalid ledger settlement payload_hash")
         return
     raise ValueError("ledger mirror payload has an invalid or unsanitized shape")

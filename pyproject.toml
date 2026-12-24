@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "strathmark"
-version = "3.0.0rc14"
+version = "3.0.0"
 description = "Offline woodchopping handicap engine with trusted V2 and an auditable V3 adaptive-ensemble release candidate"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,7 +15,7 @@ authors = [
 ]
 keywords = ["woodchopping", "handicap", "axemen", "sports", "ensemble", "audit"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "License :: OSI Approved :: Apache Software License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -82,6 +82,7 @@ dev = [
     "hypothesis>=6.100",
     "jsonschema>=4.18",
     "ruff==0.16.5",
+    "mypy==1.20.2",
     "tomli>=2.0; python_version < '3.11'",
     "openpyxl>=3.1",
     "cryptography>=50.0.2,<51",
@@ -172,3 +173,26 @@ ignore = ["E501", "E402"]
 "strathmark/predictor.py" = ["F401"]
 # Source-hashed into benchmarks/v3/optimizer_manifest.json for Windows capacity verification
 "strathmark/v3/domain/optimizer.py" = ["F841"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+show_error_codes = true
+warn_redundant_casts = true
+disable_error_code = ["import-untyped"]
+files = [
+    "strathmark/prediction_v2.py",
+    "strathmark/features.py",
+    "strathmark/mark_optimizer.py",
+    "strathmark/validation.py",
+    "strathmark/calculator.py",
+    "strathmark/cli.py",
+    "strathmark/llm.py",
+    "strathmark/private_storage.py",
+    "strathmark/input_limits.py",
+    "strathmark/store.py",
+    "strathmark/ledger.py",
+    "strathmark/shadow.py",
+    "strathmark/api.py",
+    "strathmark/predictor.py",
+]

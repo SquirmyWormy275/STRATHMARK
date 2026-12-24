@@ -376,9 +376,13 @@ def settled_model_prediction_rows(
             continue
         if raw.get("settled_at") in (None, ""):
             continue
+        raw_predicted = raw.get("predicted_time")
+        raw_actual = raw.get("actual_time")
+        if raw_predicted is None or raw_actual is None:
+            continue
         try:
-            predicted = float(raw.get("predicted_time"))
-            actual = float(raw.get("actual_time"))
+            predicted = float(raw_predicted)
+            actual = float(raw_actual)
         except (TypeError, ValueError, OverflowError):
             continue
         if not math.isfinite(predicted) or not math.isfinite(actual):
@@ -414,10 +418,16 @@ def evaluate_settled_drift(
     )
     grouped: dict[float, list[bool]] = {}
     for row in eligible:
+        raw_lower = row.get("interval_lower")
+        raw_upper = row.get("interval_upper")
+        raw_nominal = row.get("nominal_coverage", row.get("interval_coverage"))
+        if raw_lower is None or raw_upper is None or raw_nominal is None:
+            report.coverage_unavailable_count += 1
+            continue
         try:
-            lower = float(row.get("interval_lower"))
-            upper = float(row.get("interval_upper"))
-            nominal = float(row.get("nominal_coverage", row.get("interval_coverage")))
+            lower = float(raw_lower)
+            upper = float(raw_upper)
+            nominal = float(raw_nominal)
         except (TypeError, ValueError, OverflowError):
             report.coverage_unavailable_count += 1
             continue

@@ -59,6 +59,7 @@ except ImportError:
 
 from strathmark.admission import WorkAdmission
 from strathmark.auth import (
+    NonceLedger,
     ShadowAttestationReplayError,
     ShadowAuthenticationConfigurationError,
     ShadowAuthenticationError,
@@ -96,8 +97,6 @@ from strathmark.predictor import (
     select_best_prediction,
 )
 from strathmark.shadow import (
-    OBSERVATION_SCHEMA_VERSION,
-    SHADOW_TARGET_SINGLE_ELAPSED,
     ShadowFieldRequest,
     ShadowPredictionService,
     ShadowReceiptCorruptionError,
@@ -324,10 +323,10 @@ class ShadowCalculateRequest(StrictShadowSchema):
     request_id: str = Field(min_length=3, max_length=128, pattern=_NAMESPACED_ID_PATTERN)
     run_revision: str = Field(min_length=3, max_length=128, pattern=_NAMESPACED_ID_PATTERN)
     event_code: Literal["SB", "UH"]
-    target_contract: Literal[SHADOW_TARGET_SINGLE_ELAPSED]
+    target_contract: Literal["single-elapsed-seconds.v1"]
     prediction_as_of: date
     schedule_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
-    observation_schema_version: Literal[OBSERVATION_SCHEMA_VERSION]
+    observation_schema_version: Literal["strathmark.shadow-observation-fingerprint.v1"]
     observation_fingerprint: str = Field(pattern=r"^[0-9a-f]{64}$")
     competitors: List[TrustedCompetitorSchema] = Field(min_length=1, max_length=64)
     wood: TrustedWoodSchema
@@ -543,7 +542,7 @@ def _authorize_shadow_action(
     action: str,
     subject_revision: str,
     request_payload: BaseModel,
-    ledger: PredictionLedger,
+    ledger: NonceLedger,
 ) -> Any:
     try:
         return verify_shadow_action(
@@ -823,7 +822,7 @@ def _to_competitor_record(schema: CompetitorSchema) -> CompetitorRecord:
     )
 
 
-def _to_wood_profile(schema: WoodSchema) -> WoodProfile:
+def _to_wood_profile(schema: Union[WoodSchema, TrustedWoodSchema]) -> WoodProfile:
     return WoodProfile(
         species=schema.species,
         diameter_mm=schema.diameter_mm,
@@ -1843,4 +1842,4 @@ def _authoritative_openapi() -> Dict[str, Any]:
     return generated
 
 
-app.openapi = _authoritative_openapi
+app.openapi = _authoritative_openapi  # type: ignore[method-assign]

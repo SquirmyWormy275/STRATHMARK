@@ -35,7 +35,7 @@ Source references (STRATHEX):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -451,9 +451,9 @@ def run_monte_carlo_simulation(
     # Track statistics
     winner_counts = {comp["name"]: 0 for comp in competitors}
     podium_counts = {comp["name"]: 0 for comp in competitors}
-    finish_position_sums = {comp["name"]: 0 for comp in competitors}
+    finish_position_sums: Dict[str, float] = {comp["name"]: 0.0 for comp in competitors}
     # Track individual finish times for per-competitor statistics
-    competitor_finish_times = {comp["name"]: [] for comp in competitors}
+    competitor_finish_times: Dict[str, Any] = {comp["name"]: [] for comp in competitors}
 
     # Optional tracking for finish orders, podium margins, photo-finish
     order_counts: Optional[Dict] = {} if track_finish_orders else None

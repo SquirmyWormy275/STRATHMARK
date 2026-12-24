@@ -13,7 +13,7 @@ import math
 from dataclasses import dataclass, field, replace
 from datetime import date
 from types import MappingProxyType
-from typing import Any, Mapping, Optional
+from typing import Any, Literal, Mapping, Optional, overload
 
 import numpy as np
 import pandas as pd
@@ -1049,37 +1049,68 @@ def _validated_radius(raw: Any, label: str) -> float:
     return radius
 
 
+@overload
+def _validated_calibration_cohort_mapping(
+    raw: Any, label: str, *, count_values: Literal[True]
+) -> dict[str, dict[str, int]]: ...
+
+
+@overload
+def _validated_calibration_cohort_mapping(
+    raw: Any, label: str, *, count_values: Literal[False]
+) -> dict[str, dict[str, float]]: ...
+
+
 def _validated_calibration_cohort_mapping(
     raw: Any, label: str, *, count_values: bool
-) -> dict[str, dict[str, int | float]]:
+) -> dict[str, dict[str, int]] | dict[str, dict[str, float]]:
     if not isinstance(raw, Mapping):
         raise ValueError(f"artifact calibration cohort {label} are invalid")
-    result: dict[str, dict[str, int | float]] = {}
+    if count_values:
+        int_result: dict[str, dict[str, int]] = {}
+        for event, bands in raw.items():
+            if event not in _EVENTS or not isinstance(bands, Mapping):
+                raise ValueError(f"artifact calibration cohort {label} are invalid")
+            if any(band not in _HISTORY_BANDS for band in bands):
+                raise ValueError("artifact calibration history band labels are invalid")
+            int_result[event] = {
+                band: _validated_count(value, f"calibration cohort {label}")
+                for band, value in bands.items()
+            }
+        return int_result
+    float_result: dict[str, dict[str, float]] = {}
     for event, bands in raw.items():
         if event not in _EVENTS or not isinstance(bands, Mapping):
             raise ValueError(f"artifact calibration cohort {label} are invalid")
         if any(band not in _HISTORY_BANDS for band in bands):
             raise ValueError("artifact calibration history band labels are invalid")
-        result[event] = {
-            band: (
-                _validated_count(value, f"calibration cohort {label}")
-                if count_values
-                else _validated_radius(value, f"calibration cohort {label}")
-            )
+        float_result[event] = {
+            band: _validated_radius(value, f"calibration cohort {label}")
             for band, value in bands.items()
         }
-    return result
+    return float_result
+
+
+@overload
+def _validated_sparse_event_mapping(
+    raw: Any, label: str, *, count_values: Literal[True]
+) -> dict[str, int]: ...
+
+
+@overload
+def _validated_sparse_event_mapping(
+    raw: Any, label: str, *, count_values: Literal[False]
+) -> dict[str, float]: ...
 
 
 def _validated_sparse_event_mapping(
     raw: Any, label: str, *, count_values: bool
-) -> dict[str, int | float]:
+) -> dict[str, int] | dict[str, float]:
     if not isinstance(raw, Mapping) or any(event not in _EVENTS for event in raw):
         raise ValueError(f"artifact {label} are invalid")
-    return {
-        event: (_validated_count(value, label) if count_values else _validated_radius(value, label))
-        for event, value in raw.items()
-    }
+    if count_values:
+        return {event: _validated_count(value, label) for event, value in raw.items()}
+    return {event: _validated_radius(value, label) for event, value in raw.items()}
 
 
 def _validated_cross_event_mapping(raw: Any) -> dict[str, float]:

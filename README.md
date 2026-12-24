@@ -34,13 +34,13 @@ pytest tests --ignore=tests/v3
 
 STRATHMARK enforces strict causal evaluation (exclusive UTC cutoffs, frozen pre-lock calibration, and locked future test windows) and deliberately keeps experimental models out of production unless they clear pre-registered promotion gates.
 
-| Dimension | V2 Production Core (`2.0.0` contract) | V3 Experimental Candidate (`3.0.0rc14`) |
+| Dimension | V2 Production Core (`2.0.0` contract) | V3 Experimental Candidate (`3.0.0`) |
 | --- | --- | --- |
 | **Operational status** | **Established production baseline** (Linux & Windows, Python 3.10–3.13) | **Not globally promoted**; Linux competition profile available by explicit opt-in; Windows rehearsal only (Windows CNG qualification incomplete) |
 | **Model architecture** | Two-stage within-competitor Huber-Ridge log-time model + hierarchical competitor state + chronological split-conformal intervals | Multi-assessor Formula + CatBoost multi-quantile hierarchy + linear pool + joint CRN mark optimizer |
 | **Causal & statistical hygiene** | Within-competitor fixed effects (jointly controlling for wood properties) eliminate Simpson's paradox diameter confounding (`log_diameter_SB = +1.70`, `log_diameter_UH = +2.20`); monotonic conformal radii enforce `radius(0) >= radius(1-3) >= radius(4+)` | Strict chronological tournament-grouped splits; stationary calendar-day history features (`history_span_days`, `recent_interval_days`, `history_log_trend`) with zero DB-sequence ID leakage |
 | **LLM role** | Narrative-only (never touches numeric predictions or marks) | Local LLM council remains **unpromoted / unavailable** in competition profiles because pilot quorum and accuracy gates were not met |
-| **Locked out-of-time performance** | **16.40 s MAE / 35.10 s RMSE** (4.55 s median error, 96.1% 90%-interval coverage) vs. 20.52 s MAE / 44.48 s RMSE strict incumbent (**+20.1% MAE improvement**, [validation report](benchmarks/prediction_v2_report.md)) | Separate [Accuracy Preview](tools/accuracy-preview/README.md) calibration candidate improved historical MAE by 2.81% (23.12 s to 22.47 s on 278 examined rows), missing the 5% qualification gate — **not enabled in competition predictions** |
+| **Locked out-of-time performance** | **16.40 s MAE / 35.10 s RMSE** (4.55 s median error, 95.3% 90%-interval coverage) vs. 20.52 s MAE / 44.48 s RMSE strict incumbent (**+20.1% MAE improvement**, [model card](docs/MODEL_CARD_V2.md), [validation report](benchmarks/prediction_v2_report.md)) | Separate [Accuracy Preview](tools/accuracy-preview/README.md) calibration candidate improved historical MAE by 2.81% (23.12 s to 22.47 s on 278 examined rows), missing the 5% qualification gate — **not enabled in competition predictions** |
 | **Runtime dependencies** | Core NumPy + Pandas only; checksummed JSON artifact (`strathmark/models/prediction_v2_core.json`) | Designated Python 3.13 lockfile + optional CatBoost & `cryptography` extras |
 
 ## Understanding Handicap Marks
@@ -52,7 +52,7 @@ A smaller mark starts earlier; a faster expected competitor receives a larger ma
 Install from PyPI or source:
 
 ```bash
-python -m pip install "strathmark==3.0.0rc14"
+python -m pip install "strathmark==3.0.0"
 python -c "import strathmark; print(strathmark.__version__)"
 ```
 
@@ -67,6 +67,7 @@ For judge-facing operations, see [STRATHEX](https://github.com/akaper275/STRATHE
 
 ## Documentation
 
+- [V2 Model Card](docs/MODEL_CARD_V2.md) and Architecture Decision Records: [ADR-001 (Within-Competitor Fixed Effects)](docs/adr/001-within-competitor-fixed-effects-for-diameter.md), [ADR-002 (Causal Promotion Gates & V3 Quarantine)](docs/adr/002-causal-promotion-gates-and-v3-quarantine.md)
 - [Quick Start](docs/wiki/Quick-Start.md) and [Installation](docs/wiki/Installation.md)
 - [Prediction Engine V2 Specification](docs/PREDICTION_ENGINE_V2.md) and [Locked Validation Report](benchmarks/prediction_v2_report.md)
 - [Prediction Engine V3 Architecture](docs/PREDICTION_ENGINE_V3.md) and [Engine Selection Policy](docs/wiki/Competition-Engine-Selection.md)
