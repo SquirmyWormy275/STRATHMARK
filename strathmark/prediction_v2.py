@@ -36,6 +36,9 @@ ARTIFACT_MAX_BYTES = 1_000_000
 
 HUBER_THRESHOLD = 1.345
 RIDGE_PENALTY = 10.0
+DIAMETER_WITHIN_RIDGE = 0.10
+DIAMETER_SLOPE_MIN = 0.0
+DIAMETER_SLOPE_MAX = 3.0
 IRLS_MAX_ITERATIONS = 25
 IRLS_TOLERANCE = 1e-8
 RECENCY_HALF_LIFE_DAYS = 730.0
@@ -242,6 +245,22 @@ class ChronologicalCalibrator:
                 frame["absolute_log_residual"].to_numpy(), nominal_coverage
             )
 
+        # Enforce monotonic non-increasing base radii as competitor history
+        # deepens ("0" >= "1-3" >= "4+") so zero-history or low-history cohorts
+        # never receive a narrower conformal radius than experienced cohorts.
+        for event, bands in cohort_radii.items():
+            fallback = event_radii.get(event, global_radius)
+            running_floor: Optional[float] = None
+            for band in reversed(_HISTORY_BANDS):
+                if band in bands:
+                    if running_floor is not None:
+                        bands[band] = max(bands[band], running_floor)
+                    running_floor = bands[band]
+                elif fallback is not None:
+                    running_floor = (
+                        fallback if running_floor is None else max(running_floor, fallback)
+                    )
+
         max_evidence_date = None
         if not frame.empty:
             max_evidence_date = max(frame["result_date"])
@@ -258,9 +277,7 @@ class ChronologicalCalibrator:
             max_evidence_date=max_evidence_date,
         )
 
-    def radius(self, event: str, history_count: int) -> CalibrationRadius:
-        event = str(event).upper()
-        band = _history_band(history_count)
+    def _raw_radius(self, event: str, band: str) -> CalibrationRadius:
         cohort_value = self.cohort_radii.get(event, {}).get(band)
         if cohort_value is not None:
             return CalibrationRadius(
@@ -275,6 +292,20 @@ class ChronologicalCalibrator:
         if self.global_radius is not None:
             return CalibrationRadius(self.global_radius, "global", self.global_count, True)
         return CalibrationRadius(None, "analytic", self.global_count, False)
+
+    def radius(self, event: str, history_count: int) -> CalibrationRadius:
+        event = str(event).upper()
+        band = _history_band(history_count)
+        base = self._raw_radius(event, band)
+        if not base.calibrated or base.value is None:
+            return base
+        band_index = _HISTORY_BANDS.index(band)
+        value = float(base.value)
+        for deeper_band in _HISTORY_BANDS[band_index + 1 :]:
+            deeper = self._raw_radius(event, deeper_band)
+            if deeper.calibrated and deeper.value is not None:
+                value = max(value, float(deeper.value))
+        return CalibrationRadius(value, base.scope, base.sample_count, True)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -454,7 +485,7 @@ class PredictionV2Model:
             diameter_support=diameter_support,
         )
         target = np.log(frame["time_seconds"].astype(float).to_numpy())
-        coefficients = _fit_huber_ridge(matrix, target)
+        coefficients = _fit_population_coefficients(frame, matrix, target)
         residuals = target - matrix @ coefficients
 
         event_scales: dict[str, float] = {}
@@ -1181,7 +1212,6 @@ def _design_matrix(
     property_scales: Mapping[str, float],
     diameter_support: Mapping[str, tuple[float, float]],
 ) -> np.ndarray:
-    count = len(frame)
     event = frame["event"].astype(str).str.upper().to_numpy()
     diameter = frame["diameter_mm"].astype(float).to_numpy().copy()
     for event_name in _EVENTS:
@@ -1217,6 +1247,78 @@ def _design_matrix(
         ]
     )
     return np.column_stack(columns)
+
+
+def _fit_population_coefficients(
+    frame: pd.DataFrame, matrix: np.ndarray, target: np.ndarray
+) -> np.ndarray:
+    """Fit population coefficients without Simpson's paradox diameter confounding.
+
+    Stage 1 estimates each event's log-diameter elasticity using within-competitor
+    demeaned observations (fixed effects) so faster axemen chopping larger blocks
+    cannot invert the physical diameter relationship.  Slopes are clipped to the
+    physical non-negative domain [DIAMETER_SLOPE_MIN, DIAMETER_SLOPE_MAX].
+    Stage 2 fits intercepts, wood properties, and event-by-gender contrasts via
+    Huber-IRLS ridge regression on the diameter-adjusted log times.
+    """
+
+    diameter_slopes = np.zeros(len(_EVENTS), dtype=float)
+    events = frame["event"].astype(str).str.upper().to_numpy()
+    competitors = frame["competitor_id"].astype(str).to_numpy()
+
+    for event_index, event_name in enumerate(_EVENTS):
+        column = 2 + event_index
+        mask = events == event_name
+        if not np.any(mask):
+            continue
+        sub_x = matrix[mask, column]
+        sub_y = target[mask]
+        grouped = pd.DataFrame({"competitor_id": competitors[mask], "x": sub_x, "y": sub_y})
+        means = grouped.groupby("competitor_id")[["x", "y"]].transform("mean")
+        within_x = (grouped["x"] - means["x"]).to_numpy(dtype=float)
+        within_y = (grouped["y"] - means["y"]).to_numpy(dtype=float)
+        active = np.abs(within_x) > 1e-12
+        if np.any(active):
+            slope = _fit_huber_ridge_1d(within_x[active], within_y[active], DIAMETER_WITHIN_RIDGE)
+        else:
+            centered_x = sub_x - float(np.mean(sub_x))
+            centered_y = sub_y - float(np.mean(sub_y))
+            slope = (
+                _fit_huber_ridge_1d(centered_x, centered_y, RIDGE_PENALTY)
+                if float(np.dot(centered_x, centered_x)) > 1e-12
+                else 0.0
+            )
+        diameter_slopes[event_index] = float(np.clip(slope, DIAMETER_SLOPE_MIN, DIAMETER_SLOPE_MAX))
+
+    adjusted_target = target - matrix[:, 2:4] @ diameter_slopes
+    remaining_columns = [index for index in range(matrix.shape[1]) if index not in (2, 3)]
+    remaining_coefficients = _fit_huber_ridge(matrix[:, remaining_columns], adjusted_target)
+    coefficients = np.zeros(matrix.shape[1], dtype=float)
+    for position, column in enumerate(remaining_columns):
+        coefficients[column] = remaining_coefficients[position]
+    coefficients[2] = diameter_slopes[0]
+    coefficients[3] = diameter_slopes[1]
+    return coefficients
+
+
+def _fit_huber_ridge_1d(x: np.ndarray, y: np.ndarray, ridge_penalty: float) -> float:
+    design = x[:, None]
+    penalty = np.array([[ridge_penalty]], dtype=float)
+    coefficients = _ridge_solve(design, y, np.ones(len(y)), penalty)
+    for _ in range(IRLS_MAX_ITERATIONS):
+        residuals = y - design @ coefficients
+        scale = _robust_scale(residuals, floor=1e-6)
+        threshold = HUBER_THRESHOLD * scale
+        absolute = np.abs(residuals)
+        weights = np.ones_like(absolute)
+        mask = absolute > threshold
+        weights[mask] = threshold / absolute[mask]
+        updated = _ridge_solve(design, y, weights, penalty)
+        if float(np.max(np.abs(updated - coefficients))) < IRLS_TOLERANCE:
+            coefficients = updated
+            break
+        coefficients = updated
+    return float(coefficients[0])
 
 
 def _fit_huber_ridge(matrix: np.ndarray, target: np.ndarray) -> np.ndarray:

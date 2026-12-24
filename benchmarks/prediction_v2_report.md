@@ -7,13 +7,13 @@ The workbook checksum was verified before evaluation. Selection and calibration 
 | Metric | V2 core | Strict incumbent |
 | --- | ---: | ---: |
 | Rows | 128 | 128 |
-| MAE (seconds) | 16.1301 | 20.5172 |
-| RMSE (seconds) | 33.6904 | 44.4791 |
-| Median absolute error (seconds) | 4.7401 | 7.2358 |
-| 90% interval coverage | 0.945 | n/a |
-| Mean interval width (seconds) | 80.4133 | n/a |
+| MAE (seconds) | 16.4061 | 20.5172 |
+| RMSE (seconds) | 35.0773 | 44.4791 |
+| Median absolute error (seconds) | 4.5805 | 7.2358 |
+| 90% interval coverage | 0.961 | n/a |
+| Mean interval width (seconds) | 81.9631 | n/a |
 
-MAE relative improvement: 21.383%.
-RMSE relative worsening: -24.256%.
+MAE relative improvement: 20.038%.
+RMSE relative worsening: -21.138%.
 
 The optional residual learner is inactive because no candidate was frozen before the locked test. Cohort measurements and minimum-sample labels are retained in the JSON report.

@@ -246,3 +246,31 @@ def test_core_promotion_gate_applies_locked_thresholds():
     assert failing["promoted"] is False
     assert "mae_gate_failed" in failing["reasons"]
     assert "rmse_gate_failed" in failing["reasons"]
+
+
+def test_conformal_calibration_enforces_monotonic_history_band_radii():
+    # Case 1: all three bands qualify, but empirical 4+ residuals exceed 1-3 and 0.
+    inverted_all = pd.DataFrame(
+        _residuals("SB", 0, 35, 0.20)
+        + _residuals("SB", 2, 35, 0.35)
+        + _residuals("SB", 6, 35, 0.55)
+    )
+    cal_all = ChronologicalCalibrator.fit(inverted_all, version="monotonic-all")
+    r0 = cal_all.radius("SB", 0)
+    r1 = cal_all.radius("SB", 2)
+    r4 = cal_all.radius("SB", 6)
+    assert r0.value is not None and r1.value is not None and r4.value is not None
+    assert r0.value >= r1.value >= r4.value
+
+    # Case 2: 0 and 1-3 are sparse (falling back to event radius) while 4+ has a wider cohort radius.
+    sparse_inverted = pd.DataFrame(
+        _residuals("UH", 0, 10, 0.10)
+        + _residuals("UH", 2, 20, 0.15)
+        + _residuals("UH", 6, 60, 0.80)
+    )
+    cal_sparse = ChronologicalCalibrator.fit(sparse_inverted, version="monotonic-sparse")
+    u0 = cal_sparse.radius("UH", 0)
+    u1 = cal_sparse.radius("UH", 2)
+    u4 = cal_sparse.radius("UH", 6)
+    assert u0.value is not None and u1.value is not None and u4.value is not None
+    assert u0.value >= u1.value >= u4.value
