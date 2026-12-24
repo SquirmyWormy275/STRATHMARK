@@ -36,7 +36,7 @@ STRATHMARK enforces strict causal evaluation (exclusive UTC cutoffs, frozen pre-
 
 | Dimension | V2 Production Core (`2.0.0` contract) | V3 Experimental Candidate (`3.0.0rc14`) |
 | --- | --- | --- |
-| **Operational status** | **Established production baseline** (Linux & Windows, Python 3.10–3.13) | **Not globally promoted**; Linux local profile available by explicit opt-in; Windows CNG qualification incomplete |
+| **Operational status** | **Established production baseline** (Linux & Windows, Python 3.10–3.13) | **Not globally promoted**; Linux competition profile available by explicit opt-in; Windows rehearsal only (Windows CNG qualification incomplete) |
 | **Model architecture** | Two-stage within-competitor Huber-Ridge log-time model + hierarchical competitor state + chronological split-conformal intervals | Multi-assessor Formula + CatBoost multi-quantile hierarchy + linear pool + joint CRN mark optimizer |
 | **Causal & statistical hygiene** | Within-competitor fixed effects eliminate Simpson's paradox diameter confounding (`log_diameter_SB = +1.90`, `log_diameter_UH = +2.14`); monotonic conformal radii enforce `radius(0) >= radius(1-3) >= radius(4+)` | Strict chronological tournament-grouped splits; stationary calendar-day history features (`history_span_days`, `recent_interval_days`, `history_log_trend`) with zero DB-sequence ID leakage |
 | **LLM role** | Narrative-only (never touches numeric predictions or marks) | Local LLM council remains **unpromoted / unavailable** in competition profiles because pilot quorum and accuracy gates were not met |

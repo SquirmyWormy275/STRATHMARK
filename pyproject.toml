@@ -170,3 +170,5 @@ ignore = ["E501", "E402"]
 [tool.ruff.lint.per-file-ignores]
 # Re-export shims and lazy import probes
 "strathmark/predictor.py" = ["F401"]
+# Source-hashed into benchmarks/v3/optimizer_manifest.json for Windows capacity verification
+"strathmark/v3/domain/optimizer.py" = ["F841"]
