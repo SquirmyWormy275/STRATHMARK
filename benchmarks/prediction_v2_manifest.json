@@ -1,9 +1,12 @@
 {
   "schema_version": "prediction-v2-benchmark/v1",
   "source": "woodchopping_clean.xlsx",
-  "source_sha256": "61344dda5a5aa84f99a9936f3710b3532f0faf3c373082314be1b1c6bf84c330",
+  "source_sha256": "32eb619fc3600ddf881841a375e12426fefd1e52d5d3eb5260972bdd452df0ec",
   "canonicalization_version": "v2.0.0",
-  "events": ["SB", "UH"],
+  "events": [
+    "SB",
+    "UH"
+  ],
   "eligibility": {
     "dated_before_or_on_source_max": true,
     "positive_finite_time": true,
@@ -13,10 +16,22 @@
     "undated_rows_excluded": true
   },
   "roles": {
-    "fit": {"start": "1900-01-01", "end_exclusive": "2024-01-01"},
-    "selection": {"start": "2024-01-01", "end_exclusive": "2025-01-01"},
-    "calibration": {"start": "2025-01-01", "end_exclusive": "2025-07-01"},
-    "locked_test": {"start": "2025-07-01", "end_exclusive": "2026-02-07"}
+    "fit": {
+      "start": "1900-01-01",
+      "end_exclusive": "2024-01-01"
+    },
+    "selection": {
+      "start": "2024-01-01",
+      "end_exclusive": "2025-01-01"
+    },
+    "calibration": {
+      "start": "2025-01-01",
+      "end_exclusive": "2025-07-01"
+    },
+    "locked_test": {
+      "start": "2025-07-01",
+      "end_exclusive": "2026-02-07"
+    }
   },
   "observed_role_counts_before_modeling": {
     "fit": 782,
@@ -32,7 +47,10 @@
     "coverage_90",
     "mean_interval_width_seconds"
   ],
-  "minimum_counts": {"global": 100, "cohort": 30},
+  "minimum_counts": {
+    "global": 100,
+    "cohort": 30
+  },
   "core_gate": {
     "minimum_mae_relative_improvement": 0.01,
     "maximum_rmse_relative_worsening": 0.005

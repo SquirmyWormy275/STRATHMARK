@@ -1,4 +1,4 @@
-"""Offline V2 demonstration through the preserved public calculation API."""
+"""Top-level CLI for STRATHMARK offline V2 demos, evaluations, and managed events."""
 
 from __future__ import annotations
 
@@ -7,22 +7,65 @@ import json
 import sys
 from dataclasses import asdict
 from datetime import date
+from typing import Sequence
+
+_EVENT_COMMANDS = (
+    "capabilities",
+    "example",
+    "calculate",
+    "event",
+    "workspace",
+    "workspace-account",
+    "workspace-key",
+)
 
 
-def main() -> None:
-    if len(sys.argv) > 1 and sys.argv[1] == "evaluate":
+def _top_level_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="strathmark",
+        description=(
+            "STRATHMARK offline woodchopping handicap engine CLI.\n\n"
+            "Subcommands:\n"
+            "  demo                  Run an offline synthetic V2 handicap calculation demo.\n"
+            "  evaluate              Run offline synthetic evaluation workflows.\n"
+            "  events / <event-cmd>  Managed event operations "
+            f"({', '.join(_EVENT_COMMANDS)})."
+        ),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument(
+        "command",
+        choices=("demo", "evaluate", "events", *_EVENT_COMMANDS),
+        help="Command to execute. Pass '<command> --help' for subcommand options.",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    if not args_list or args_list[0] in {"-h", "--help"}:
+        _top_level_parser().parse_args(args_list or ["--help"])
+        return
+    if args_list[0] == "evaluate":
         from strathmark.events.evaluation import main as evaluate_main
 
-        evaluate_main(sys.argv[2:])
+        evaluate_main(args_list[1:])
         return
-    if len(sys.argv) > 1 and sys.argv[1] != "demo":
+    if args_list[0] == "events":
         from strathmark.events.cli import main as event_main
 
-        event_main(sys.argv[1:])
+        event_main(args_list[1:] or ["--help"])
         return
-    parser = argparse.ArgumentParser(description="STRATHMARK portable offline V2 calculation demo.")
-    parser.add_argument("command", choices=("demo",))
-    parser.parse_args()
+    if args_list[0] != "demo":
+        from strathmark.events.cli import main as event_main
+
+        event_main(args_list)
+        return
+    parser = argparse.ArgumentParser(
+        prog="strathmark demo",
+        description="STRATHMARK portable offline V2 calculation demo.",
+    )
+    parser.parse_args(args_list[1:])
     from strathmark import HandicapCalculator, __version__
     from strathmark.predictor import (
         CompetitorRecord,

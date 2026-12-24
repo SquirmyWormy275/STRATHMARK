@@ -499,7 +499,6 @@ def test_deadlines_sealed_jobs_and_memory_sink_are_closed_contracts() -> None:
     for arguments in ((0, 1, 1, 1, 1), (2, 1, 1, 1, 1)):
         with pytest.raises(ValueError, match="deadline"):
             DeadlineBudget(*arguments)
-    member = initial_local_candidates()[0]
     with pytest.raises(ValueError, match="persisted fenced lease"):
         SealedLLMJob("job:sealed", True, "a" * 64)
     sink = MemoryRawOutputSink()

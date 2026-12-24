@@ -488,3 +488,97 @@ def test_supported_sparse_calibration_radius_maps_are_admitted(model):
     restored = PredictionV2Model.from_json(_rechecksum(envelope))
 
     assert restored.calibration.radius("UH", 5).value == 0.4
+
+
+def test_within_competitor_fit_prevents_simpsons_paradox_diameter_inversion():
+    """Faster competitors chopping larger diameters must not invert diameter slopes."""
+    rows = []
+    start = date(2022, 1, 1)
+    for comp_idx in range(20):
+        # Strong negative confounding: faster competitors chop much larger logs.
+        is_elite = comp_idx >= 10
+        ability = -0.55 if is_elite else 0.55
+        diameters = (325.0, 350.0) if is_elite else (250.0, 275.0)
+        for event, base in (("SB", 42.0), ("UH", 65.0)):
+            for attempt, diameter in enumerate(diameters):
+                log_time = math.log(base) + ability + 1.8 * math.log(diameter / 300.0)
+                rows.append(
+                    _row(
+                        f"S{comp_idx:03d}",
+                        event,
+                        start + timedelta(days=comp_idx * 10 + attempt * 30),
+                        math.exp(log_time),
+                        diameter=diameter,
+                    )
+                )
+    frame = pd.DataFrame(rows, columns=MODEL_EVIDENCE_FIELDS)
+    fitted = PredictionV2Model.fit(frame, training_cutoff=date(2024, 1, 1))
+    coefs = dict(zip(fitted.feature_names, fitted.coefficients))
+
+    assert coefs["log_diameter_SB"] > 0.0
+    assert coefs["log_diameter_UH"] > 0.0
+    assert fitted.predict(_request(event="SB", diameter_mm=330.0)).median > (
+        fitted.predict(_request(event="SB", diameter_mm=270.0)).median
+    )
+    assert fitted.predict(_request(event="UH", diameter_mm=330.0)).median > (
+        fitted.predict(_request(event="UH", diameter_mm=270.0)).median
+    )
+
+
+def test_diameter_slope_controls_for_within_competitor_wood_properties():
+    """Stage 1 must control for changing timber properties within a competitor."""
+    rows = []
+    start = date(2022, 1, 1)
+    # Within each competitor, diameter varies alongside wood hardness in a pattern
+    # that would drive a univariate within-competitor diameter regression negative.
+    pattern = [
+        (300.0 * math.exp(-0.15), 1.0, "S01"),
+        (300.0 * math.exp(-0.05), -1.0, "S02"),
+        (300.0 * math.exp(0.05), 1.0, "S01"),
+        (300.0 * math.exp(0.15), -1.0, "S02"),
+    ]
+    for comp_idx in range(15):
+        ability = -0.3 + 0.04 * comp_idx
+        for event, base in (("SB", 40.0), ("UH", 55.0)):
+            for step, (diameter, hardness_z, species) in enumerate(pattern):
+                row = _row(
+                    f"W{comp_idx:03d}",
+                    event,
+                    start + timedelta(days=comp_idx * 7 + step * 14),
+                    math.exp(
+                        math.log(base)
+                        + ability
+                        + 2.0 * math.log(diameter / 300.0)
+                        + 0.7 * hardness_z
+                    ),
+                    diameter=diameter,
+                    species=species,
+                )
+                row["janka_hardness"] = 600.0 if hardness_z > 0 else 200.0
+                rows.append(row)
+    frame = pd.DataFrame(rows, columns=MODEL_EVIDENCE_FIELDS)
+    fitted = PredictionV2Model.fit(frame, training_cutoff=date(2024, 1, 1))
+    coefs = dict(zip(fitted.feature_names, fitted.coefficients))
+
+    assert coefs["log_diameter_SB"] > 1.2
+    assert coefs["log_diameter_UH"] > 1.2
+
+
+def test_packaged_v2_core_has_positive_diameter_slopes_and_monotonic_conformal_radii():
+    from pathlib import Path
+
+    artifact_path = (
+        Path(__file__).resolve().parents[1] / "strathmark/models/prediction_v2_core.json"
+    )
+    packaged = PredictionV2Model.from_json(artifact_path.read_bytes())
+    coefs = dict(zip(packaged.feature_names, packaged.coefficients))
+
+    assert coefs["log_diameter_SB"] > 0.0
+    assert coefs["log_diameter_UH"] > 0.0
+    for event in ("SB", "UH"):
+        r_zero = packaged.calibration.radius(event, 0)
+        r_low = packaged.calibration.radius(event, 2)
+        r_high = packaged.calibration.radius(event, 5)
+        assert r_zero.calibrated and r_low.calibrated and r_high.calibrated
+        assert r_zero.value is not None and r_low.value is not None and r_high.value is not None
+        assert r_zero.value >= r_low.value >= r_high.value

@@ -158,12 +158,38 @@ def _bounded_ollama_json(response, *, started_at):
         if declared is not None and (int(declared) < 0 or int(declared) > maximum):
             raise ValueError("Ollama response exceeds byte budget")
         raw = bytearray()
-        for chunk in response.iter_content(chunk_size=1):
-            if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
-                raise TimeoutError("Ollama response deadline expired")
-            if len(raw) + len(chunk) > maximum:
-                raise ValueError("Ollama response exceeds byte budget")
-            raw.extend(chunk)
+        raw_stream = getattr(response, "raw", None)
+        read1 = getattr(raw_stream, "read1", None)
+        if callable(read1):
+            # read1(8192) returns whatever bytes are immediately available on the
+            # socket (up to 8 KiB) without blocking to fill the buffer, avoiding
+            # 1-byte syscalls while keeping total-deadline checks responsive on
+            # slow/dripping non-chunked peers.
+            while True:
+                if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+                    raise TimeoutError("Ollama response deadline expired")
+                try:
+                    chunk = read1(8192, decode_content=True)
+                except TypeError:
+                    chunk = read1(8192)
+                if not chunk:
+                    break
+                if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+                    raise TimeoutError("Ollama response deadline expired")
+                if len(raw) + len(chunk) > maximum:
+                    raise ValueError("Ollama response exceeds byte budget")
+                raw.extend(chunk)
+        else:
+            for chunk in response.iter_content(chunk_size=8192):
+                if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+                    raise TimeoutError("Ollama response deadline expired")
+                if not chunk:
+                    continue
+                if len(raw) + len(chunk) > maximum:
+                    raise ValueError("Ollama response exceeds byte budget")
+                raw.extend(chunk)
+        if time.monotonic() - started_at > _OLLAMA_TOTAL_SECONDS:
+            raise TimeoutError("Ollama response deadline expired")
         return json.loads(raw)
     finally:
         response.close()
@@ -254,15 +280,18 @@ def call_ollama(
         )
 
     # Fast-path: if we recently confirmed unavailability, skip straight to Gemini.
-    if _ollama_status["available"] is False:
-        now = time.time()
-        if now - _ollama_status["last_check"] < _ollama_status["check_interval"]:
-            return _call_gemini(
-                prompt=prompt,
-                num_predict=num_predict,
-                temperature=temperature,
-                format_schema=format_schema,
-            )
+    with _ollama_lock:
+        skip_ollama = (
+            _ollama_status["available"] is False
+            and time.time() - _ollama_status["last_check"] < _ollama_status["check_interval"]
+        )
+    if skip_ollama:
+        return _call_gemini(
+            prompt=prompt,
+            num_predict=num_predict,
+            temperature=temperature,
+            format_schema=format_schema,
+        )
 
     payload = {
         "model": model,
@@ -296,15 +325,19 @@ def call_ollama(
 
         status, body = _within_ollama_deadline(generate, _OLLAMA_TOTAL_SECONDS)
         if status == 200:
-            _ollama_status["available"] = True
-            _ollama_status["last_check"] = time.time()
-            _ollama_status["error_shown"] = False
+            with _ollama_lock:
+                _ollama_status["available"] = True
+                _ollama_status["last_check"] = time.time()
+                _ollama_status["error_shown"] = False
             return body["response"].strip()
 
         # Non-200 — log once, fall through to Gemini.
-        if not _ollama_status["error_shown"]:
+        with _ollama_lock:
+            should_log = not _ollama_status["error_shown"]
+            if should_log:
+                _ollama_status["error_shown"] = True
+        if should_log:
             logger.warning("Ollama returned HTTP %s; falling through", status)
-            _ollama_status["error_shown"] = True
 
     except (
         ConnectionRefusedError,
@@ -312,20 +345,26 @@ def call_ollama(
         requests.exceptions.Timeout,
         requests.exceptions.RequestException,
     ) as exc:
-        _ollama_status["available"] = False
-        _ollama_status["last_check"] = time.time()
-        if not _ollama_status["error_shown"]:
+        with _ollama_lock:
+            _ollama_status["available"] = False
+            _ollama_status["last_check"] = time.time()
+            should_log = not _ollama_status["error_shown"]
+            if should_log:
+                _ollama_status["error_shown"] = True
+        if should_log:
             logger.warning("Ollama unreachable (%s: %s); falling through", type(exc).__name__, exc)
-            _ollama_status["error_shown"] = True
 
     except Exception as exc:
         # Defensive: any other error (e.g. malformed JSON in response.json())
         # must not propagate — race day, the cascade is the safety net.
-        if not _ollama_status["error_shown"]:
+        with _ollama_lock:
+            should_log = not _ollama_status["error_shown"]
+            if should_log:
+                _ollama_status["error_shown"] = True
+        if should_log:
             logger.warning(
                 "Ollama unexpected error (%s: %s); falling through", type(exc).__name__, exc
             )
-            _ollama_status["error_shown"] = True
 
     # ----- Tier 2: Gemini -------------------------------------------------
     return _call_gemini(
@@ -384,40 +423,63 @@ def _call_gemini(
             _gemini_warned_no_key = True
         return None
 
-    # Lazy import — google-generativeai is an optional dependency.
+    # Lazy import — prefer the current google-genai SDK, falling back to the
+    # deprecated google-generativeai package if still present in an environment.
+    genai_sdk = None
+    legacy_genai = None
     try:
-        import google.generativeai as genai  # type: ignore
+        import google.genai as genai_sdk  # type: ignore
     except ImportError:
-        if not _gemini_warned_no_pkg:
-            logger.warning("google-generativeai package not installed; skipping cloud LLM tier")
-            _gemini_warned_no_pkg = True
-        return None
+        try:
+            import google.generativeai as legacy_genai  # type: ignore
+        except ImportError:
+            if not _gemini_warned_no_pkg:
+                logger.warning("google-genai package not installed; skipping cloud LLM tier")
+                _gemini_warned_no_pkg = True
+            return None
 
     try:
-        genai.configure(api_key=api_key)
+        if genai_sdk is not None:
+            timeout_ms = max(1, int(float(llm_config.GEMINI_READ_TIMEOUT) * 1000))
+            client = genai_sdk.Client(api_key=api_key, http_options={"timeout": timeout_ms})
+            config: dict = {
+                "temperature": temperature,
+                "max_output_tokens": num_predict,
+            }
+            if format_schema is not None:
+                config["response_mime_type"] = "application/json"
+                config["response_schema"] = format_schema
+            response = client.models.generate_content(
+                model=llm_config.GEMINI_MODEL,
+                contents=prompt,
+                config=config,
+            )
+        else:
+            assert legacy_genai is not None
+            legacy_genai.configure(api_key=api_key)
 
-        generation_config: dict = {
-            "temperature": temperature,
-            "max_output_tokens": num_predict,
-        }
+            generation_config: dict = {
+                "temperature": temperature,
+                "max_output_tokens": num_predict,
+            }
 
-        # Structured output: same JSON schema discipline as Ollama.
-        if format_schema is not None:
-            generation_config["response_mime_type"] = "application/json"
-            generation_config["response_schema"] = format_schema
+            # Structured output: same JSON schema discipline as Ollama.
+            if format_schema is not None:
+                generation_config["response_mime_type"] = "application/json"
+                generation_config["response_schema"] = format_schema
 
-        model_obj = genai.GenerativeModel(
-            model_name=llm_config.GEMINI_MODEL,
-            generation_config=generation_config,
-        )
+            model_obj = legacy_genai.GenerativeModel(
+                model_name=llm_config.GEMINI_MODEL,
+                generation_config=generation_config,
+            )
 
-        # request_options.timeout is a single read timeout in the google client.
-        # Connect timeout is handled internally by grpc with a separate dial budget;
-        # we use READ_TIMEOUT here as the total round-trip ceiling.
-        response = model_obj.generate_content(
-            prompt,
-            request_options={"timeout": llm_config.GEMINI_READ_TIMEOUT},
-        )
+            # request_options.timeout is a single read timeout in the google client.
+            # Connect timeout is handled internally by grpc with a separate dial budget;
+            # we use READ_TIMEOUT here as the total round-trip ceiling.
+            response = model_obj.generate_content(
+                prompt,
+                request_options={"timeout": llm_config.GEMINI_READ_TIMEOUT},
+            )
 
         text = getattr(response, "text", None)
         if text is None:

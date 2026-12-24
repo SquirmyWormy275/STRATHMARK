@@ -2364,7 +2364,7 @@ def test_nonce_claims_purge_expired_rows_cap_active_per_consumer_and_survive_res
     import strathmark.ledger as ledger_module
 
     path = tmp_path / "nonce-capacity.db"
-    ledger = PredictionLedger(path)
+    PredictionLedger(path)
     now = int(time.time())
     nonce = "expired-reusable-nonce-001"
     with sqlite3.connect(path) as conn:

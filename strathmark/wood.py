@@ -367,8 +367,6 @@ def scale_time(
     factor = calculate_scaling_factor(from_diameter_mm, to_diameter_mm, exponent)
     scaled_time = known_time * factor
 
-    was_scaled = abs(factor - 1.0) > 0.05  # More than 5% adjustment
-
     diameter_diff = abs(to_diameter_mm - from_diameter_mm)
     if diameter_diff > 50:
         confidence_note = "downgrade_two"

@@ -150,7 +150,7 @@ class TestMLModel:
             history=_history(event_code="UH", n=5, base_time=40.0),
         )
         # Predicting SB with only UH history — may return None or use cross-event
-        result = ml.predict(comp, PINE_300, "SB")
+        ml.predict(comp, PINE_300, "SB")
         # Should not crash either way
 
 
@@ -218,7 +218,7 @@ class TestPredictWithLLM:
         mock_ollama.return_value = None
         comp = CompetitorRecord(name="A", history=_history())
         wood = WoodProfile(species="S01", diameter_mm=300, quality=8)
-        result = predict_with_llm(comp, wood, "SB", baseline_time=30.0)
+        predict_with_llm(comp, wood, "SB", baseline_time=30.0)
         # Should either return None or a statistical fallback
 
 
@@ -274,7 +274,7 @@ class TestPredictBaselineEdgeCases:
             name="UHOnly",
             history=_history(event_code="UH", n=5, base_time=40.0),
         )
-        result = predict_baseline(comp, PINE_300, "SB")
+        predict_baseline(comp, PINE_300, "SB")
         # May return None or a baseline from event data
         # Should not crash
 

@@ -246,7 +246,7 @@ class TestImportFromDataFrame:
                 "heat_id": ["H1", "H1"],
             }
         )
-        count = store.import_from_dataframe(df, skip_duplicates=True)
+        store.import_from_dataframe(df, skip_duplicates=True)
         assert store.count() == 1
 
     def test_missing_optional_columns(self, store):

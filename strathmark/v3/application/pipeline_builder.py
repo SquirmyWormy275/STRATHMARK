@@ -852,7 +852,6 @@ class RollingFieldPipelineBuilder:
         ):
             raise AssemblyConflict("rolling weight or dependence authority differs")
         capabilities = {item.state.competitor_id: item for item in inputs.capability_authorities}
-        overrides = {item.competitor_id: item for item in inputs.override_states}
         if any(
             item.state.context_digest != field.target_context.digest
             for item in capabilities.values()

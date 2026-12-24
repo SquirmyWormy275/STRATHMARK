@@ -481,7 +481,7 @@ def test_unsupported_event_or_material_is_traced_zero_weight_and_red(source: Tar
 
 
 def test_zero_history_is_exact_broad_positive_prior_and_red() -> None:
-    manifest = FormulaManifest.load(MANIFEST_PATH)
+    FormulaManifest.load(MANIFEST_PATH)
     result = run()
     assert result.center_ms == 45000
     assert result.log_scale == "0.4"

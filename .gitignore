@@ -59,5 +59,4 @@ STRATHMARK API.txt
 *.secrets.txt
 
 # Local agent / editor state (per-developer, not portfolio content).
-# Repository-wide AGENTS.md and CLAUDE.md instructions are intentionally tracked.
 .claude/

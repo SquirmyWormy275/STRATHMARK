@@ -8,6 +8,7 @@ collected.  Production and operator paths are never valid test targets.
 from __future__ import annotations
 
 import os
+import tempfile
 import uuid
 from pathlib import Path
 
@@ -18,15 +19,17 @@ import pytest
 def pytest_configure(config: pytest.Config) -> None:
     """Install isolated paths before pytest imports any V3 test module."""
 
-    if config.option.basetemp is None:
-        raise pytest.UsageError("V3 tests require an explicit isolated --basetemp path")
-
     factory = getattr(config, "_tmp_path_factory", None)
-    base_temp = (
-        factory.getbasetemp()
-        if factory is not None
-        else Path(str(config.option.basetemp)).expanduser().resolve(strict=False)
-    )
+    if config.option.basetemp is not None:
+        base_temp = (
+            factory.getbasetemp()
+            if factory is not None
+            else Path(str(config.option.basetemp)).expanduser().resolve(strict=False)
+        )
+    elif factory is not None:
+        base_temp = factory.getbasetemp()
+    else:
+        base_temp = Path(tempfile.mkdtemp(prefix="strathmark-v3-pytest-")).resolve()
     session_root = base_temp / f"strathmark-v3-{uuid.uuid4().hex}"
     database_root = session_root / "databases"
     roots = {

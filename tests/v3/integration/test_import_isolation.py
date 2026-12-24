@@ -48,7 +48,13 @@ def test_v3_and_existing_public_api_import_without_eager_side_effects(tmp_path: 
         import threading
 
         blocked_roots = {
-            "catboost", "google.generativeai", "lightgbm", "ollama", "supabase", "xgboost"
+            "catboost",
+            "google.genai",
+            "google.generativeai",
+            "lightgbm",
+            "ollama",
+            "supabase",
+            "xgboost",
         }
 
         class BlockedOptionalFinder(importlib.abc.MetaPathFinder):

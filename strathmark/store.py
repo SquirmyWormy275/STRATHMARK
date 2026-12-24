@@ -1129,7 +1129,20 @@ class ResultStore:
                 )
             if query_deadline is not None:
                 query_deadline.raise_if_expired()
+            # Unpack scalars and release the SQLite Row immediately so the
+            # persisted JSON string is not duplicated in memory during parsing.
             canonical_json = str(record["canonical_json"])
+            snapshot_digest = str(record["snapshot_digest"])
+            diagnostics_json = str(record["diagnostics_json"])
+            source_id = str(record["source_id"])
+            source_digest = str(record["source_digest"])
+            cutoff_text = str(record["cutoff"])
+            captured_at_text = str(record["captured_at"])
+            completeness = str(record["completeness"])
+            supplied_row_count = int(record["supplied_row_count"])
+            accepted_row_count = int(record["accepted_row_count"])
+            rejected_row_count = int(record["rejected_row_count"])
+            del record
             try:
                 core = json.loads(canonical_json)
             except (TypeError, json.JSONDecodeError) as exc:
@@ -1140,11 +1153,11 @@ class ResultStore:
                 raise EvidenceSnapshotIntegrityError("persisted snapshot JSON is not canonical")
             if query_deadline is not None:
                 query_deadline.raise_if_expired()
-            snapshot_digest = str(record["snapshot_digest"])
             if _sha256(canonical_json) != snapshot_digest:
                 raise EvidenceSnapshotIntegrityError(
                     "persisted snapshot digest verification failed"
                 )
+            del canonical_json
             expected_rows = core.get("rows")
             if not isinstance(expected_rows, list):
                 raise EvidenceSnapshotIntegrityError("persisted snapshot rows are malformed")
@@ -1155,7 +1168,7 @@ class ResultStore:
                 FROM evidence_snapshot_rows
                 WHERE snapshot_digest = ? ORDER BY ordinal
                 """,
-                (record["snapshot_digest"],),
+                (snapshot_digest,),
             )
             row_count = 0
             for row in _deadline_sqlite_rows(row_cursor, query_deadline):
@@ -1197,21 +1210,19 @@ class ResultStore:
         diagnostics = core.get("diagnostics")
         if query_deadline is not None:
             query_deadline.raise_if_expired()
-        if not isinstance(diagnostics, Mapping) or _canonical_json(diagnostics) != str(
-            record["diagnostics_json"]
-        ):
+        if not isinstance(diagnostics, Mapping) or _canonical_json(diagnostics) != diagnostics_json:
             raise EvidenceSnapshotIntegrityError("persisted snapshot diagnostics are inconsistent")
         scalar_pairs = {
             "schema_version": EVIDENCE_SNAPSHOT_SCHEMA_VERSION,
             "source_schema_version": EVIDENCE_SNAPSHOT_SOURCE_SCHEMA_VERSION,
-            "source_id": str(record["source_id"]),
-            "source_digest": str(record["source_digest"]),
-            "cutoff": str(record["cutoff"]),
-            "captured_at": str(record["captured_at"]),
-            "completeness": str(record["completeness"]),
-            "supplied_row_count": int(record["supplied_row_count"]),
-            "accepted_row_count": int(record["accepted_row_count"]),
-            "rejected_row_count": int(record["rejected_row_count"]),
+            "source_id": source_id,
+            "source_digest": source_digest,
+            "cutoff": cutoff_text,
+            "captured_at": captured_at_text,
+            "completeness": completeness,
+            "supplied_row_count": supplied_row_count,
+            "accepted_row_count": accepted_row_count,
+            "rejected_row_count": rejected_row_count,
         }
         if any(core.get(key) != value for key, value in scalar_pairs.items()):
             raise EvidenceSnapshotIntegrityError("persisted snapshot metadata is inconsistent")
@@ -1222,13 +1233,13 @@ class ResultStore:
             query_deadline.raise_if_expired()
         try:
             captured_at = _aware_utc_datetime(
-                datetime.fromisoformat(str(record["captured_at"])), "persisted captured_at"
+                datetime.fromisoformat(captured_at_text), "persisted captured_at"
             )
             activated_at = _aware_utc_datetime(
                 datetime.fromisoformat(str(activation["activated_at"])),
                 "persisted activated_at",
             )
-            cutoff = date.fromisoformat(str(record["cutoff"]))
+            cutoff = date.fromisoformat(cutoff_text)
         except (TypeError, ValueError) as exc:
             raise EvidenceSnapshotIntegrityError("persisted snapshot dates are invalid") from exc
         if captured_at > observed_at + timedelta(seconds=MAX_CAPTURE_CLOCK_SKEW_SECONDS):
@@ -1241,8 +1252,8 @@ class ResultStore:
             schema_version=EVIDENCE_SNAPSHOT_SCHEMA_VERSION,
             snapshot_digest=snapshot_digest,
             source_schema_version=EVIDENCE_SNAPSHOT_SOURCE_SCHEMA_VERSION,
-            source_id=str(record["source_id"]),
-            source_digest=str(record["source_digest"]),
+            source_id=source_id,
+            source_digest=source_digest,
             cutoff=cutoff,
             captured_at=captured_at,
             activated_at=activated_at,
@@ -1250,10 +1261,10 @@ class ResultStore:
             activation_revision=int(activation["revision"]),
             previous_activation_id=activation["previous_activation_id"],
             supersedes_snapshot_digest=activation["previous_snapshot_digest"],
-            completeness=str(record["completeness"]),
-            supplied_row_count=int(record["supplied_row_count"]),
-            accepted_row_count=int(record["accepted_row_count"]),
-            rejected_row_count=int(record["rejected_row_count"]),
+            completeness=completeness,
+            supplied_row_count=supplied_row_count,
+            accepted_row_count=accepted_row_count,
+            rejected_row_count=rejected_row_count,
             diagnostics={str(key): int(value) for key, value in diagnostics.items()},
             age_days=age_days,
             freshness=freshness,
