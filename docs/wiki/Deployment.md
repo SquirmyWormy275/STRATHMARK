@@ -9,7 +9,7 @@ The V3 environment needs the exact release lock, a verified trained model and a
 persistent local signing authority. The operator launcher requires an existing
 backup directory on a different filesystem from the live workbook.
 
-Follow the [Linux setup and recovery runbook](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md)
+Follow the [Linux setup and recovery runbook](https://github.com/akaper275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md)
 for the exact initialization and launch commands.
 
 ## What must be backed up?
@@ -33,10 +33,10 @@ their immediate parent must prevent peers from precreating journal/WAL siblings.
 This applies to local databases, workspace secrets and plaintext backups.
 Authenticated encrypted archives may still use a separate removable filesystem
 with permissive emulated modes. See
-[Security hardening](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/SECURITY_HARDENING.md).
+[Security hardening](https://github.com/akaper275/STRATHMARK/blob/main/docs/SECURITY_HARDENING.md).
 
 For profile selection and rollback, use the
-[portable installer guide](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md).
+[portable installer guide](https://github.com/akaper275/STRATHEX/blob/main/docs/PORTABLE_INSTALLATION.md).
 Rollback selects an earlier installation; it does not rewrite saved competitions.
 
 ## Encrypted archives
@@ -55,7 +55,7 @@ The GPG stream has finite input/output allowances and a watchdog; larger archive
 need a source/inventory-owned allowance. Receipt sizes cannot raise limits. Existing
 certification-only keys and archives remain readable without changing live policies.
 
-The runbook's [recovery trust and limits](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md#rc13-recovery-trust-and-processing-limits)
+The runbook's [recovery trust and limits](https://github.com/akaper275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md#rc13-recovery-trust-and-processing-limits)
 also covers hard-link publication, the independent pin, restore checks and the
 remaining limitation when an operating-system file read stalls.
 
@@ -64,7 +64,7 @@ remaining limitation when an operating-system file read stalls.
 Windows production qualification is incomplete. It requires the designated installed
 composition, non-exportable CNG signing identities, exact production evidence and a
 separately authorized eligibility handoff. A development-key rehearsal cannot supply
-that authority. See the [Windows deployment specification](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/DEPLOYMENT.md).
+that authority. See the [Windows deployment specification](https://github.com/akaper275/STRATHMARK/blob/main/docs/DEPLOYMENT.md).
 
 Fresh rehearsal evidence also requires the exact evidence-tool lock, isolated Python
 (`python -I`), a clean committed checkout, and an independently approved NVIDIA tool

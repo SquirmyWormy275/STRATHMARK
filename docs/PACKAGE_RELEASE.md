@@ -110,7 +110,7 @@ remove hash checking, enable build isolation to download a replacement backend,
 or reuse an unrelated wheelhouse to get around a failed build. A fresh empty
 wheelhouse is required for every build; existing published artifacts are immutable.
 
-The PyPI trusted publisher identity is owner `SquirmyWormy275`, repository
+The PyPI trusted publisher identity is owner `akaper275`, repository
 `STRATHMARK`, workflow `publish.yml`, environment `pypi`. Retain that identity when
 maintaining automation. A successful GitHub release upload alone does not prove a
 PyPI upload succeeded: verify the public files and indexed installation.

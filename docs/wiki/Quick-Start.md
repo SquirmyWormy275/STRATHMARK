@@ -56,4 +56,4 @@ Keep stable competitor IDs when connecting real data; names can change or collid
 
 For an event application with review, results and saves, use
 [STRATHEX](STRATHEX-Consumer). For Linux V3, use the
-[competition setup guide](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md).
+[competition setup guide](https://github.com/akaper275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md).

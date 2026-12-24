@@ -59,4 +59,4 @@ that release. Current preview experiments use separate evidence.
 Public calculation is stateless. Authenticated ledger and shadow routes are separate
 facilities for stored receipts and settlements. They are not automatically used by
 STRATHEX's direct calculation. See [REST API](REST-API) and the
-[full V2 specification](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V2.md).
+[full V2 specification](https://github.com/akaper275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V2.md).

@@ -2,9 +2,9 @@
 
 Choose the setup that matches your job:
 
-- **Running an event:** install [STRATHEX](https://github.com/SquirmyWormy275/STRATHEX/wiki/Quick-Start).
+- **Running an event:** install [STRATHEX](https://github.com/akaper275/STRATHEX/wiki/Quick-Start).
 - **Using the prediction library:** install V2 below.
-- **Running Linux V3:** follow the [competition setup guide](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md).
+- **Running Linux V3:** follow the [competition setup guide](https://github.com/akaper275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md).
 - **Trying the calibration changes:** see [Accuracy Preview](Accuracy-Preview).
 
 ## V2 library

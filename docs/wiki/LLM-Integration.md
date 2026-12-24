@@ -27,8 +27,8 @@ latency, failure handling and rollback evidence.
 The separately retained local three-family diagnostic has its own availability and
 accuracy limits. It is not the operational council and has not been promoted to
 competition prediction. Read the
-[accuracy and council report](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/ACCURACY_AND_COUNCIL.md)
+[accuracy and council report](https://github.com/akaper275/STRATHMARK/blob/main/docs/ACCURACY_AND_COUNCIL.md)
 for the actual measurements.
 
-The [V3 specification](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V3.md)
+The [V3 specification](https://github.com/akaper275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V3.md)
 covers provider scheduling, receipts and qualification.
