@@ -20,7 +20,10 @@ from collections import deque
 from dataclasses import asdict, dataclass, field, replace
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Mapping, Optional, Sequence
+from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional, Sequence
+
+if TYPE_CHECKING:
+    from strathmark.store import QueryDeadline
 
 from strathmark.mirror_contract import (
     MIRROR_DELIVERY_SCHEMA_VERSION,
@@ -616,9 +619,7 @@ class PredictionLedger:
             with self._worker_lock:
                 self._start_mirror_worker_locked()
 
-    def _connect(
-        self, *, query_deadline: Optional[SQLiteQueryDeadline] = None
-    ) -> sqlite3.Connection:
+    def _connect(self, *, query_deadline: Optional[QueryDeadline] = None) -> sqlite3.Connection:
         from strathmark.private_storage import private_file
 
         private_file(self.path)
@@ -698,7 +699,7 @@ class PredictionLedger:
         *,
         legacy_request_payload: Optional[Mapping[str, Any]] = None,
         receipt_metadata: Optional[Mapping[str, Any]] = None,
-        query_deadline: Optional[SQLiteQueryDeadline] = None,
+        query_deadline: Optional[QueryDeadline] = None,
     ) -> LedgerWriteResult:
         """Atomically append one complete field or return its original IDs."""
 
@@ -1048,7 +1049,7 @@ class PredictionLedger:
         *,
         current_active_fingerprint: Optional[str] = None,
         expected_run_revision: Optional[str] = None,
-        query_deadline: Optional[SQLiteQueryDeadline] = None,
+        query_deadline: Optional[QueryDeadline] = None,
     ) -> Optional[Any]:
         """Return the exact immutable core plus a freshly derived status view."""
 
@@ -2890,13 +2891,12 @@ class PredictionLedger:
         ):
             raise ValueError("expected_revision must be a non-negative integer")
         if action == "settle":
-            actual_time: Optional[float] = _finite(
-                raw.get("actual_time"), "actual_time", positive=True
-            )
-            if actual_time > MAX_NUMERIC_RAW_TIME_SECONDS:
+            settled_time = _finite(raw.get("actual_time"), "actual_time", positive=True)
+            if settled_time > MAX_NUMERIC_RAW_TIME_SECONDS:
                 raise ValueError(
                     f"actual_time must be at most {MAX_NUMERIC_RAW_TIME_SECONDS:g} seconds"
                 )
+            actual_time: Optional[float] = settled_time
         else:
             if raw.get("actual_time") is not None:
                 raise ValueError("actual_time must be omitted or null for a void")

@@ -880,14 +880,21 @@ class ResultStore:
         if not _CODE.fullmatch(species):
             raise _RejectedEvidenceRow("invalid_species")
         try:
-            if isinstance(candidate.get("time_seconds"), bool) or isinstance(
-                candidate.get("diameter_mm"), bool
+            time_raw = candidate.get("time_seconds")
+            diameter_raw = candidate.get("diameter_mm")
+            quality_raw = candidate.get("quality")
+            if (
+                time_raw is None
+                or diameter_raw is None
+                or quality_raw is None
+                or isinstance(time_raw, bool)
+                or isinstance(diameter_raw, bool)
+                or isinstance(quality_raw, bool)
             ):
                 raise ValueError
-            time_seconds = float(candidate.get("time_seconds"))
-            diameter_mm = float(candidate.get("diameter_mm"))
-            quality_raw = candidate.get("quality")
-            if isinstance(quality_raw, bool) or float(quality_raw) != int(quality_raw):
+            time_seconds = float(time_raw)
+            diameter_mm = float(diameter_raw)
+            if float(quality_raw) != int(quality_raw):
                 raise ValueError
             quality = int(quality_raw)
         except (TypeError, ValueError, OverflowError) as exc:
@@ -948,6 +955,7 @@ class ResultStore:
                 ) from exc
             if not isinstance(core, Mapping) or _canonical_json(core) != canonical_json:
                 raise EvidenceSnapshotIntegrityError("persisted activation JSON is not canonical")
+            activated_at = str(row["activated_at"])
             projected = {
                 "schema_version": EVIDENCE_ACTIVATION_SCHEMA_VERSION,
                 "revision": int(row["revision"]),
@@ -962,7 +970,7 @@ class ResultStore:
                     if row["previous_snapshot_digest"] is not None
                     else None
                 ),
-                "activated_at": str(row["activated_at"]),
+                "activated_at": activated_at,
             }
             if (
                 row["schema_version"] != EVIDENCE_ACTIVATION_SCHEMA_VERSION
@@ -977,7 +985,7 @@ class ResultStore:
                 )
             try:
                 _aware_utc_datetime(
-                    datetime.fromisoformat(projected["activated_at"]),
+                    datetime.fromisoformat(activated_at),
                     "persisted activation timestamp",
                 )
             except (TypeError, ValueError) as exc:

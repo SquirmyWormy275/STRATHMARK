@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from types import TracebackType
-from typing import Optional, Type
+from typing import Literal, Optional, Type
 
 
 class ClosingConnection(sqlite3.Connection):
@@ -15,11 +15,12 @@ class ClosingConnection(sqlite3.Connection):
         exc_type: Optional[Type[BaseException]],
         exc_value: Optional[BaseException],
         traceback: Optional[TracebackType],
-    ) -> bool:
+    ) -> Literal[False]:
         try:
-            return bool(super().__exit__(exc_type, exc_value, traceback))
+            super().__exit__(exc_type, exc_value, traceback)
         finally:
             self.close()
+        return False
 
 
 __all__ = ["ClosingConnection"]

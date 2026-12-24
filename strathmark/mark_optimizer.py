@@ -287,6 +287,7 @@ def optimize_joint_marks(
                 # The coordinate order is caller input order, not median order.
                 for index in range(len(marks)):
                     position = order_position[index]
+                    candidates: Sequence[int]
                     if position == 0:
                         candidates = (floor,)
                     else:

@@ -93,7 +93,7 @@ def _serialize_evidence_value(name: str, value: Any) -> str | float | bool:
     return str(value)
 
 
-def _is_positive_finite(value: object) -> bool:
+def _is_positive_finite(value: Any) -> bool:
     try:
         number = float(value)
     except (TypeError, ValueError, OverflowError):
@@ -117,15 +117,19 @@ def canonical_active_v2_request(
         MISSING_CATEGORY,
         MODEL_EVIDENCE_FIELDS,
         build_prior_evidence,
+        normalize_prediction_as_of,
         resolve_species_properties,
     )
 
+    cutoff = normalize_prediction_as_of(context.prediction_as_of)
     core = getattr(prediction_bundle, "core", None)
     property_frame = wood_df
-    if property_frame is None and callable(getattr(core, "species_property_frame", None)):
-        property_frame = core.species_property_frame()
-    if wood_df is None and callable(getattr(core, "resolve_species_properties", None)):
-        target_properties, target_species_missing = core.resolve_species_properties(wood.species)
+    species_property_frame = getattr(core, "species_property_frame", None)
+    if property_frame is None and callable(species_property_frame):
+        property_frame = species_property_frame()
+    resolve_species = getattr(core, "resolve_species_properties", None)
+    if wood_df is None and callable(resolve_species):
+        target_properties, target_species_missing = resolve_species(wood.species)
     else:
         target_properties, target_species_missing = resolve_species_properties(
             wood.species, wood_df
@@ -150,7 +154,7 @@ def canonical_active_v2_request(
         )
         evidence = build_prior_evidence(
             raw_history,
-            context.prediction_as_of,
+            cutoff,
             wood_df=property_frame,
         ).rows
         history = [
@@ -168,7 +172,7 @@ def canonical_active_v2_request(
         )
     return {
         "event_code": str(event_code).strip().upper(),
-        "prediction_as_of": context.prediction_as_of.isoformat(),
+        "prediction_as_of": cutoff.isoformat(),
         "diameter_mm": float(wood.diameter_mm),
         "species": str(wood.species).strip().upper(),
         "wood_properties": {
@@ -898,8 +902,9 @@ class HandicapCalculator:
             artifact_digest = None
 
         property_frame = self.wood_df
-        if property_frame is None and callable(getattr(core, "species_property_frame", None)):
-            property_frame = core.species_property_frame()
+        species_property_frame = getattr(core, "species_property_frame", None)
+        if property_frame is None and callable(species_property_frame):
+            property_frame = species_property_frame()
         diagnostics = []
         for ordinal, record in enumerate(competitors):
             raw_history = pd.DataFrame(
@@ -976,6 +981,9 @@ class HandicapCalculator:
     ) -> Dict[str, Any]:
         """Reproduce the immutable first-release request projection for retries."""
 
+        from strathmark.features import normalize_prediction_as_of
+
+        cutoff = normalize_prediction_as_of(context.prediction_as_of)
         competitor_payloads = []
         for record in competitors:
             history = [
@@ -984,7 +992,7 @@ class HandicapCalculator:
                     "time_seconds": float(item.time_seconds),
                     "result_date": (
                         item.result_date.isoformat()
-                        if hasattr(item.result_date, "isoformat")
+                        if isinstance(item.result_date, date)
                         else item.result_date
                     ),
                     "diameter_mm": float(item.diameter_mm),
@@ -1011,7 +1019,7 @@ class HandicapCalculator:
             )
         return {
             "event_code": event_code,
-            "prediction_as_of": context.prediction_as_of.isoformat(),
+            "prediction_as_of": cutoff.isoformat(),
             "diameter_mm": float(wood.diameter_mm),
             "species": str(wood.species).strip(),
             "seed": int(context.seed),
