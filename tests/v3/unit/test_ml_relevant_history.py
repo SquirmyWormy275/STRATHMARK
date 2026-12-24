@@ -76,3 +76,29 @@ def test_native_residual_export_reload_restores_seconds_at_unseen_diameter(tmp_p
     assert 180 < math.exp(expected[3]) < 230
     assert predict_model_log_quantiles(reloaded, ordered) == pytest.approx(expected)
     assert math.exp(predict_model_log_quantiles(reloaded, ordered)[3]) > 180
+
+
+def test_temporal_features_use_calendar_days_and_ignore_sequence_ids():
+    target = _context(size=300)
+    first = _observation(1, 40_000, day=1)
+    second = _observation(2, 36_000, day=11)
+    third = _observation(3, 32_000, day=31)
+
+    baseline = _features(target, (first, second, third), eligible_sequence=5)
+    shifted = _features(
+        target,
+        (
+            replace(first, observation_sequence=10_001),
+            replace(second, observation_sequence=10_002),
+            replace(third, observation_sequence=10_003),
+        ),
+        eligible_sequence=99_999,
+    )
+
+    assert baseline == shifted
+    assert baseline["history_span_days"] == pytest.approx(30.0)
+    assert baseline["recent_interval_days"] == pytest.approx(20.0)
+    expected_trend = (math.log(32.0) - math.log(40.0)) / (30.0 / 365.25)
+    assert baseline["history_log_trend"] == pytest.approx(expected_trend)
+    assert "eligible_tournament_sequence" not in baseline
+    assert "sequence_recency" not in baseline

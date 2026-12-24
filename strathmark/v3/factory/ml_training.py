@@ -10,6 +10,7 @@ from __future__ import annotations
 import math
 from bisect import bisect_left
 from dataclasses import dataclass
+from datetime import datetime
 from enum import Enum
 from statistics import median
 from typing import Any, Callable, Iterable, Mapping, Protocol, Sequence
@@ -44,6 +45,9 @@ from strathmark.v3.infrastructure.integrity import (
 )
 
 QUANTILE_LEVELS = ("0.05", "0.1", "0.25", "0.5", "0.75", "0.9", "0.95")
+# Note: V3 pseudonymous EvidencePacket contracts intentionally omit competitor
+# demographic attributes (such as gender) so frozen consumer contracts remain
+# strictly pseudonymous.
 CATEGORICAL_FEATURES = ("event_family", "species")
 NUMERIC_FEATURES = (
     "size_mm",
@@ -54,10 +58,10 @@ NUMERIC_FEATURES = (
     "history_log_median",
     "history_log_spread",
     "history_missing",
-    "sequence_recency",
+    "recent_interval_days",
     "history_log_trend",
     "context_distance",
-    "eligible_tournament_sequence",
+    "history_span_days",
     "current_form_log_seconds",
     "exact_history_log_median",
     "same_material_scaled_log_median",
@@ -68,6 +72,9 @@ NUMERIC_FEATURES = (
 )
 FEATURE_NAMES = (*CATEGORICAL_FEATURES, *NUMERIC_FEATURES)
 GATE_FEATURE_NAMES = ("log_history_depth", "missing_fraction")
+# Strict specialist eligibility thresholds: per-context CatBoost specialists
+# only activate once a single (event, diameter, species) cell accumulates rich
+# multi-tournament support; sparser contexts stay on the universal model.
 MIN_SPECIALIST_ROWS = 500
 MIN_SPECIALIST_COMPETITORS = 30
 MIN_SPECIALIST_TOURNAMENTS = 10
@@ -1967,12 +1974,21 @@ def _verify_packet(packet: object) -> EvidencePacket:
     return packet
 
 
+def _elapsed_calendar_days(start_utc: str, end_utc: str) -> float:
+    start = datetime.fromisoformat(start_utc.replace("Z", "+00:00"))
+    end = datetime.fromisoformat(end_utc.replace("Z", "+00:00"))
+    return max(0.0, (end - start).total_seconds() / 86_400.0)
+
+
 def _features(
     context: TargetContext,
     history: Sequence[ResultObservation],
     *,
-    eligible_sequence: int,
+    eligible_sequence: int = 0,
 ) -> dict[str, object]:
+    # eligible_sequence is accepted for call-site compatibility but excluded from
+    # model features so tree splits never depend on non-stationary DB sequence IDs.
+    del eligible_sequence
     admitted = [
         (item, admit_raw_completion(item.result))
         for item in history
@@ -2003,13 +2019,21 @@ def _features(
     spread = median(abs(item - center) for item in logs) if logs else 0.0
     recent = median(logs[-3:]) if logs else 0.0
     if len(admitted) >= 2:
-        first_sequence = admitted[0][0].observation_sequence
-        last_sequence = admitted[-1][0].observation_sequence
-        trend = (logs[-1] - logs[0]) / max(1, last_sequence - first_sequence)
+        history_span_days = _elapsed_calendar_days(
+            admitted[0][0].occurred_at_utc, admitted[-1][0].occurred_at_utc
+        )
+        recent_interval_days = _elapsed_calendar_days(
+            admitted[-2][0].occurred_at_utc, admitted[-1][0].occurred_at_utc
+        )
+        if history_span_days > 0.0:
+            span_years = max(30.0, history_span_days) / 365.25
+            trend = (logs[-1] - logs[0]) / span_years
+        else:
+            trend = 0.0
     else:
+        history_span_days = 0.0
+        recent_interval_days = 0.0
         trend = 0.0
-    last_sequence = admitted[-1][0].observation_sequence if admitted else eligible_sequence
-    sequence_recency = max(0, eligible_sequence - last_sequence)
     context_distance = (
         sum(_context_distance(item.context, context) for item, _value in admitted) / len(admitted)
         if admitted
@@ -2034,10 +2058,10 @@ def _features(
         "history_log_median": center,
         "history_log_spread": spread,
         "history_missing": int(not logs),
-        "sequence_recency": sequence_recency,
+        "recent_interval_days": recent_interval_days,
         "history_log_trend": trend,
         "context_distance": context_distance,
-        "eligible_tournament_sequence": eligible_sequence,
+        "history_span_days": history_span_days,
         "current_form_log_seconds": recent,
         "exact_history_log_median": median(exact_logs) if exact_logs else 0.0,
         "same_material_scaled_log_median": median(same_material) if same_material else 0.0,

@@ -1217,10 +1217,10 @@ def test_inference_uses_target_context_and_sealed_history_with_unseen_safe_value
     assert features["size_mm"] == 375
     assert features["history_depth"] == 1
     assert {
-        "sequence_recency",
+        "recent_interval_days",
         "history_log_trend",
         "context_distance",
-        "eligible_tournament_sequence",
+        "history_span_days",
         "current_form_log_seconds",
     } <= set(features)
 
