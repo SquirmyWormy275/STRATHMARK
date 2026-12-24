@@ -317,7 +317,7 @@ class TestFormatAiAssessment:
 
     def test_empty_text(self, capsys):
         format_ai_assessment("", width=80)
-        captured = capsys.readouterr()
+        capsys.readouterr()
         # Should not crash
 
 

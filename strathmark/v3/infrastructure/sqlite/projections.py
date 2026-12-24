@@ -8299,7 +8299,7 @@ class SQLiteRollingLifecycleResolver:
                     manifest,
                     str(snapshot["capacity_authority_digest"]),
                 )
-                tournament_snapshot = json.loads(str(tournament[0]))
+                json.loads(str(tournament[0]))
                 roster = tuple(str(item) for item in snapshot["competitor_ids"])
                 competitors = (
                     tuple(sorted(affected_competitors)) if affected_competitors else roster

@@ -1455,7 +1455,7 @@ def test_backup_manifest_restore_and_database_attack_matrix(
             )
 
     snapshot = dict(baseline["snapshot"])
-    report = manager._verify_database(artifact.database_path, snapshot, ())
+    manager._verify_database(artifact.database_path, snapshot, ())
     original_verify = manager._verify_database
     calls = 0
 

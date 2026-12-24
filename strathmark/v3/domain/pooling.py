@@ -674,7 +674,7 @@ class PoolReceipt:
             raise ContractError("pool mode is inconsistent with assessor availability")
         if self.is_ensemble != (self.mode in {PoolMode.NORMAL, PoolMode.DEGRADED_TWO}):
             raise ContractError("pool ensemble flag is inconsistent with mode")
-        baseline = _weight_values(self.baseline_weights, require_all=True)
+        _weight_values(self.baseline_weights, require_all=True)
         if (
             not isinstance(self.weight_authority, WeightAuthorityBinding)
             or self.weight_authority.weights != self.baseline_weights

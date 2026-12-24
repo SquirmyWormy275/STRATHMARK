@@ -441,7 +441,6 @@ def _pipeline(
         seed=seed,
         draw_count=4096,
     )
-    uniforms_by_slot = dict(uniform_plan.uniforms)
     pools = []
     for index, assignment in enumerate(field.ordered_assignments):
         competitor_available = (

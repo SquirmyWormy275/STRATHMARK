@@ -55,7 +55,7 @@ llm = [
     "ollama>=0.3",
     # Cloud fallback for race-day deployments where Ollama is not reachable.
     # Lazy-imported in strathmark/llm.py — missing package is a graceful no-op.
-    "google-generativeai>=0.8",
+    "google-genai>=1.0",
 ]
 ml = [
     "catboost>=1.2",
@@ -133,7 +133,6 @@ include = [
     "/assets",
     "/benchmarks",
     "/requirements",
-    "/evaluate_llm_prompts.py",
     "/import_legacy.py",
     "/train_model.py",
     "/pyproject.toml",
@@ -142,8 +141,6 @@ include = [
     "/CHANGELOG.md",
     "/CONTRIBUTING.md",
     "/LICENSE",
-    "/AGENTS.md",
-    "/CLAUDE.md",
     "/TODOS.md",
 ]
 
@@ -168,9 +165,7 @@ select = ["E", "F", "W", "I"]
 # E402: module-level imports placed after other statements
 #       (intentional late imports in predictor.py / variance.py / wood.py
 #        to avoid circular dependencies and to gate optional ML deps)
-# F841: assigned-but-unused locals
-#       (test cases that bind a result for clarity without asserting on it)
-ignore = ["E501", "E402", "F841"]
+ignore = ["E501", "E402"]
 
 [tool.ruff.lint.per-file-ignores]
 # Re-export shims and lazy import probes

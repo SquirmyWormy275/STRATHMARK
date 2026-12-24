@@ -15,7 +15,7 @@ consistency; they do not establish competition authority.
 
 ## Install and build
 
-Use a separate Python 3.13 environment with the exact STRATHMARK 3.0.0rc7 runtime,
+Use a separate Python 3.13 environment with the exact STRATHMARK 3.0.0rc14 runtime,
 CatBoost 1.2.10 and cryptography 50.0.2 already installed:
 
 ```bash

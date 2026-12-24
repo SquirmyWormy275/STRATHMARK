@@ -1453,7 +1453,6 @@ def freeze_live_round(
             policy,
             calibration_cutoff_at_utc=calibration_cutoff_at_utc,
         )
-        chain = _context_chain(context)
         supported = Decimal(
             len(
                 [

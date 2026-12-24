@@ -1283,14 +1283,6 @@ class MLModel:
                 recency_score = float(deltas[-1])
         recency_score = max(0.0, min(1000.0, recency_score))
 
-        # Career phase
-        if trend_slope > 0.01:
-            career_phase = -1
-        elif trend_slope < -0.01:
-            career_phase = 1
-        else:
-            career_phase = 0
-
         # Seasonal encoding (most recent result date)
         month = 7
         if all_dates:
@@ -1314,10 +1306,6 @@ class MLModel:
                 peer_avg = float(np.mean(peer_times))
         else:
             peer_avg = comp_avg  # fall back to same-event avg
-
-        sb_avg = comp_avg if event_upper == "SB" else peer_avg
-        uh_avg = comp_avg if event_upper == "UH" else peer_avg
-        uh_to_sb_ratio = (uh_avg / sb_avg) if sb_avg > 0 else 1.0
 
         # Wood properties
         props = get_species_properties(wood.species)

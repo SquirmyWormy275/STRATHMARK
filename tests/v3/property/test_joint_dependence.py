@@ -915,7 +915,6 @@ def test_supported_same_field_residuals_learn_positive_and_negative_dependence(
 
 
 def test_hierarchical_sparse_context_shrinks_toward_supported_parent_then_independence() -> None:
-    root = ContextNode()
     parent = ContextNode("underhand")
     target = ContextNode("underhand", "300", "pine")
     observations = tuple(
@@ -1487,7 +1486,6 @@ def test_joint_contracts_fail_closed_across_all_public_constructor_edges() -> No
         with pytest.raises((ContractError, TypeError)):
             replace(base, **changes)
 
-    encoded_artifact = learned.to_dict()
     for mutate in (
         lambda value: value.update(schema_version="bad"),
         lambda value: value.update(parameters="bad"),

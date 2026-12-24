@@ -579,7 +579,7 @@ class CheckpointRegistry:
         self.checkpoints_root.mkdir(parents=True, exist_ok=True)
         bootstrap_path = self.root / "bootstrap-key.json"
         bootstrap_bytes = canonical_bytes(bootstrap_identity.to_dict())
-        won = _publish_no_clobber(bootstrap_path, bootstrap_bytes)
+        _publish_no_clobber(bootstrap_path, bootstrap_bytes)
         try:
             observed = bootstrap_path.read_bytes()
         except OSError as exc:

@@ -1893,7 +1893,6 @@ def _evaluate_candidates_impl(
                 )
             )
         return {marks: objective for part in parts for marks, objective in part.items()}
-    expected = context.expected
     samples = context.samples
     result: dict[tuple[int, ...], ObjectiveVector] | dict[tuple[int, ...], _RawObjective] = {}
     # Keep each vectorized working set bounded while amortizing NumPy dispatch
