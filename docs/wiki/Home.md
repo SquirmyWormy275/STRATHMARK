@@ -1,7 +1,7 @@
 # STRATHMARK
 
 STRATHMARK predicts cutting times and calculates handicap start marks. Judges
-operate it through [STRATHEX](https://github.com/SquirmyWormy275/STRATHEX/wiki).
+operate it through [STRATHEX](https://github.com/akaper275/STRATHEX/wiki).
 Developers can also use its Python library and APIs.
 
 ## Find what you need
@@ -41,4 +41,4 @@ replaced the competition model.
 
 [Architecture](Architecture-Overview), [REST API](REST-API) and [testing](Testing)
 cover integration. The detailed versioned specifications remain in the
-[repository](https://github.com/SquirmyWormy275/STRATHMARK/tree/main/docs).
+[repository](https://github.com/akaper275/STRATHMARK/tree/main/docs).

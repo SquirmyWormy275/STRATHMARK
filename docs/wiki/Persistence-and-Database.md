@@ -30,7 +30,7 @@ upgrade a saved competition's runtime files in place. See [recovery](Deployment)
 The wider service uses an append-only event log, rebuildable projections and
 content-addressed evidence. Version checks and idempotent commands reject stale or
 changed requests. Settlement reactions must complete before later derivations proceed.
-The [architecture specification](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/ARCHITECTURE.md)
+The [architecture specification](https://github.com/akaper275/STRATHMARK/blob/main/docs/ARCHITECTURE.md)
 describes that storage contract in detail.
 
 Tests use disposable databases and synthetic inputs. Keep operator paths out of

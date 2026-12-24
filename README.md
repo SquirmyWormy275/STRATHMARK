@@ -14,7 +14,7 @@ flowchart LR
 ```
 
 - **STRATHMARK** (this repository): deterministic hierarchical statistical core (V2), Monte Carlo mark optimizer, FastAPI service, and experimental adaptive-ensemble release candidate (V3).
-- **[STRATHEX](https://github.com/SquirmyWormy275/STRATHEX)**: the offline desktop/CLI application judges use on race day to assemble heats, review start marks, and record official results.
+- **[STRATHEX](https://github.com/akaper275/STRATHEX)**: the offline desktop/CLI application judges use on race day to assemble heats, review start marks, and record official results.
 - **Missoula-Pro-Am-Manager**: Flask/PostgreSQL tournament operations web application consuming STRATHMARK handicapping services.
 - **BMIS-365-Fall-2025-Project**: archived Fall 2025 academic prototype where the project originated.
 
@@ -63,7 +63,7 @@ Optional extras:
 - `strathmark[llm]`: Optional Ollama + `google-genai` narrative fairness commentary.
 - `strathmark[workspace]`: Optional Flask managed-event workspace UI.
 
-For judge-facing operations, see [STRATHEX](https://github.com/SquirmyWormy275/STRATHEX), [Managed event operations](docs/MANAGED_EVENTS.md), and the [Linux V3 competition setup guide](docs/V3_LINUX_COMPETITION.md).
+For judge-facing operations, see [STRATHEX](https://github.com/akaper275/STRATHEX), [Managed event operations](docs/MANAGED_EVENTS.md), and the [Linux V3 competition setup guide](docs/V3_LINUX_COMPETITION.md).
 
 ## Documentation
 

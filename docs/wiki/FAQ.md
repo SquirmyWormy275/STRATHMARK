@@ -7,7 +7,7 @@ Yes. New profiles use the configured Linux competition runtime: STRATHMARK
 original exact runtime, model, signing authority and saved data. The new package
 pair does not configure or activate a profile. It supports review, separate issue
 confirmation, official outcomes, corrections, recovery and later rounds. Start with
-[STRATHEX setup](https://github.com/SquirmyWormy275/STRATHEX/wiki/Quick-Start).
+[STRATHEX setup](https://github.com/akaper275/STRATHEX/wiki/Quick-Start).
 Windows V7 production qualification remains incomplete.
 
 ## Is the accuracy improvement active?

@@ -39,5 +39,5 @@ The V7 design also includes an independently evaluated LLM council, rolling fore
 preparation and model-factory roles. Those components and Windows CNG qualification
 have their own installation requirements; they are not all active in Linux V3.
 
-See the [module map and detailed architecture](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/ARCHITECTURE.md)
+See the [module map and detailed architecture](https://github.com/akaper275/STRATHMARK/blob/main/docs/ARCHITECTURE.md)
 when changing the implementation.

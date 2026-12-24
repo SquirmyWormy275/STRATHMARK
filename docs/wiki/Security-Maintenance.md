@@ -19,13 +19,13 @@ request handling, local input, model loading, storage and release provenance.
 - Operational V3 event and command-result authority and signed registry heads
   require an independently provisioned monotonic witness. Missing or mismatched
   current trust stops operation and preserves existing evidence. See
-  [authority trust and migration](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/AUTHORITY_TRUST.md)
+  [authority trust and migration](https://github.com/akaper275/STRATHMARK/blob/main/docs/AUTHORITY_TRUST.md)
   for provisioning and integrity-incident recovery; the package does not supply a
   production witness backend.
 - Manual PyPI recovery requires successful main CI for the exact tagged source.
   Release evidence records controlled tool, environment and executable identities.
 
-Read the [full security and upgrade notes](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/SECURITY_HARDENING.md)
+Read the [full security and upgrade notes](https://github.com/akaper275/STRATHMARK/blob/main/docs/SECURITY_HARDENING.md)
 for exact limits and custom-model variable names.
 
 Upgrade through [Installation](Installation) in a separate environment and verify
@@ -52,13 +52,13 @@ wheel hashes with installed-byte checks. New qualification evidence similarly
 requires approved Python and Formula toolchain identities. Old evidence remains
 historical and does not grant fresh production eligibility.
 
-See the [complete follow-up scope](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/SECURITY_VERIFICATION_2026-10-19.md),
-[admission and promotion rules](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/VERIFICATION_ADMISSION_AND_PROMOTION.md)
-and [qualification toolchain](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/QUALIFICATION_TOOLCHAIN.md).
+See the [complete follow-up scope](https://github.com/akaper275/STRATHMARK/blob/main/docs/SECURITY_VERIFICATION_2026-10-19.md),
+[admission and promotion rules](https://github.com/akaper275/STRATHMARK/blob/main/docs/VERIFICATION_ADMISSION_AND_PROMOTION.md)
+and [qualification toolchain](https://github.com/akaper275/STRATHMARK/blob/main/docs/QUALIFICATION_TOOLCHAIN.md).
 
 ## Final scan follow-up in rc14
 
-The [rc14 security record](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/SECURITY_FINAL_SCAN_2026-10-19.md)
+The [rc14 security record](https://github.com/akaper275/STRATHMARK/blob/main/docs/SECURITY_FINAL_SCAN_2026-10-19.md)
 covers health/shadow/password admission, parser metadata limits, private plaintext
 archives, same-read archive proof, and credential/snapshot concurrency. Full public
 request identities are reserved before lifecycle preparation and authenticated by

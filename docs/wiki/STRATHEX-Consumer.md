@@ -1,6 +1,6 @@
 # Use STRATHMARK through STRATHEX
 
-[STRATHEX](https://github.com/SquirmyWormy275/STRATHEX) is the judge-facing terminal
+[STRATHEX](https://github.com/akaper275/STRATHEX) is the judge-facing terminal
 application. Its retained competition workflows handle rosters, events, stands, review, result entry, advancement,
 payouts, saves and Excel exports. Those calculation-only clients use STRATHMARK
 predictions and marks. New synthetic delegated sessions can instead open the
@@ -9,7 +9,7 @@ operations and STRATHEX does not open or migrate a legacy workbook.
 
 ## Start an event
 
-Follow the [STRATHEX quick start](https://github.com/SquirmyWormy275/STRATHEX/wiki/Quick-Start).
+Follow the [STRATHEX quick start](https://github.com/akaper275/STRATHEX/wiki/Quick-Start).
 Choose V2 or a configured V3 runtime when creating the event or tournament. All
 children of a tournament inherit its engine. The first numeric operation locks it.
 
@@ -34,5 +34,5 @@ outcome uncertain; retry the exact saved command instead of inventing a new one.
 The selected engine never falls back to the other engine.
 
 Developers implementing the authenticated service adapter should read the
-[consumer migration guide](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/STRATHEX_CONSUMER_MIGRATION.md)
+[consumer migration guide](https://github.com/akaper275/STRATHMARK/blob/main/docs/STRATHEX_CONSUMER_MIGRATION.md)
 for contract pins, signed receipt verification, durable outboxes and human authorization.

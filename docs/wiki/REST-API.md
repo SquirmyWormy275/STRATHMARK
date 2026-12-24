@@ -41,7 +41,7 @@ This plain-HTTP example is for isolated local API exploration. STRATHEX HTTP
 clients require a certificate-verified HTTPS endpoint even on loopback. Provision
 a certificate matching the configured hostname, serve TLS directly or through a
 trusted local TLS endpoint, and configure `STRATHMARK_API_CA_BUNDLE` when using a
-private CA. See the [consumer transport requirements](https://github.com/SquirmyWormy275/STRATHEX/blob/main/docs/SECURITY_CLOUD_2026-10-19.md).
+private CA. See the [consumer transport requirements](https://github.com/akaper275/STRATHEX/blob/main/docs/SECURITY_CLOUD_2026-10-19.md).
 
 ## Integrate the V7 service
 
@@ -58,10 +58,10 @@ Pre-field forecasts supply seed times and say `issued_mark=false`. Exact-field
 assembly produces marks. `/v3/approvals/decide` records review decisions;
 `/v3/issues/acknowledge` is the separate issue action.
 
-Use the [V3 route table and examples](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V3.md)
-and [consumer migration guide](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/STRATHEX_CONSUMER_MIGRATION.md).
-The [frozen OpenAPI](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/strathmark/v3/contracts/v3_consumer.openapi.json)
-and [checksum](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/strathmark/v3/contracts/v3_consumer.openapi.sha256)
+Use the [V3 route table and examples](https://github.com/akaper275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V3.md)
+and [consumer migration guide](https://github.com/akaper275/STRATHMARK/blob/main/docs/STRATHEX_CONSUMER_MIGRATION.md).
+The [frozen OpenAPI](https://github.com/akaper275/STRATHMARK/blob/main/strathmark/v3/contracts/v3_consumer.openapi.json)
+and [checksum](https://github.com/akaper275/STRATHMARK/blob/main/strathmark/v3/contracts/v3_consumer.openapi.sha256)
 are the integration reference. Windows production qualification remains incomplete.
 
 ## Request limits in 3.0.0rc13
