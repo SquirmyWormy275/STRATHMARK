@@ -1,7 +1,7 @@
 # Contributor setup and testing
 
 Use Python 3.13 for V3. Read
-[ONBOARDING](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/ONBOARDING.md)
+[ONBOARDING](https://github.com/akaper275/STRATHMARK/blob/main/ONBOARDING.md)
 and [how handicaps work](Handicap-Mark-Math) before changing prediction behavior.
 
 ## Install development dependencies
@@ -32,7 +32,7 @@ route table and examples. `freeze_v3_consumer_contract.py` regenerates the contr
 it is not a verification command.
 
 The portable flag skips the independent workbook-engine rebuild. It is for portable
-testing, not designated release qualification. Use [formula qualification](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/FORMULA_RUNTIME.md)
+testing, not designated release qualification. Use [formula qualification](https://github.com/akaper275/STRATHMARK/blob/main/docs/FORMULA_RUNTIME.md)
 for that environment. Python 3.10–3.12 compatibility runs cover V2 and exclude `tests/v3`.
 Do not enable SQLite `trusted_schema` to bypass an incompatible V3 interpreter.
 

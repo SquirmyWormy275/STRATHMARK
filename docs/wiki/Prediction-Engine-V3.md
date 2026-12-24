@@ -39,10 +39,10 @@ not assign motives or alter an issued race's winner.
 
 ## Set it up
 
-Use the [Linux competition runbook](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md)
+Use the [Linux competition runbook](https://github.com/akaper275/STRATHMARK/blob/main/docs/V3_LINUX_COMPETITION.md)
 for the trained model, Python 3.13 environment, persistent authority and backups.
 
 Developers working on the authenticated V7 service should use the
-[detailed V3 specification](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V3.md).
+[detailed V3 specification](https://github.com/akaper275/STRATHMARK/blob/main/docs/PREDICTION_ENGINE_V3.md).
 That specification covers the wider Formula/ML/three-member-council design, frozen
 18-route contract and Windows qualification requirements.

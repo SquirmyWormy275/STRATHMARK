@@ -88,11 +88,11 @@ dev = [
 ]
 
 [project.urls]
-"Homepage" = "https://github.com/SquirmyWormy275/STRATHMARK"
-"Source" = "https://github.com/SquirmyWormy275/STRATHMARK"
-"Issues" = "https://github.com/SquirmyWormy275/STRATHMARK/issues"
-"Documentation" = "https://github.com/SquirmyWormy275/STRATHMARK/tree/main/docs/wiki"
-"Changelog" = "https://github.com/SquirmyWormy275/STRATHMARK/blob/main/CHANGELOG.md"
+"Homepage" = "https://github.com/akaper275/STRATHMARK"
+"Source" = "https://github.com/akaper275/STRATHMARK"
+"Issues" = "https://github.com/akaper275/STRATHMARK/issues"
+"Documentation" = "https://github.com/akaper275/STRATHMARK/tree/main/docs/wiki"
+"Changelog" = "https://github.com/akaper275/STRATHMARK/blob/main/CHANGELOG.md"
 
 [project.scripts]
 strathmark = "strathmark.cli:main"

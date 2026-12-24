@@ -42,6 +42,6 @@ Add `--report /absolute/path/to/audit.json` to load a saved comparison report.
 The bare command above works only through the configured workstation wrapper.
 
 For installation and those paths, follow the
-[preview runbook](https://github.com/SquirmyWormy275/STRATHMARK/blob/main/tools/accuracy-preview/README.md).
+[preview runbook](https://github.com/akaper275/STRATHMARK/blob/main/tools/accuracy-preview/README.md).
 The public package contains code only. Private model weights, calibration and
 workbook history must be supplied separately. Owner data needs explicit authorization.
