@@ -1,5 +1,20 @@
 # Changelog
 
+## [3.0.0] - 2026-12-24
+
+- Resolve V2 Simpson's paradox diameter confounding with within-competitor fixed effects
+  jointly controlling for wood properties (`log_diameter_SB = +1.70`, `log_diameter_UH = +2.20`)
+  and enforce monotonic split-conformal radii (`radius(0) >= radius(1-3) >= radius(4+)`).
+- Replace non-stationary V3 database sequence ID ML features with stationary calendar-day
+  history features (`history_span_days`, `recent_interval_days`, `history_log_trend`).
+- Harden LLM and storage runtimes with chunked Ollama reads, enforced Gemini/Ollama
+  timeouts, lock safety, reduced snapshot-verification peak memory, and top-level CLI help.
+- Resolve `mypy` type errors across V2 core and public modules, enforce `mypy` static
+  typechecking and tightened `ruff` rules in CI, and add the V2 Model Card and ADRs.
+- Update repository URLs, documentation, and package metadata for `akaper275/STRATHMARK`.
+- Preserve the V2 production baseline, causal promotion gates, and separate Windows CNG
+  qualification boundaries for V3.
+
 ## [3.0.0rc14] - 2026-10-19
 
 - Bound health, shadow-body and workspace password work independently, with immediate

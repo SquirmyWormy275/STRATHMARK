@@ -34,7 +34,7 @@ pytest tests --ignore=tests/v3
 
 STRATHMARK enforces strict causal evaluation (exclusive UTC cutoffs, frozen pre-lock calibration, and locked future test windows) and deliberately keeps experimental models out of production unless they clear pre-registered promotion gates.
 
-| Dimension | V2 Production Core (`2.0.0` contract) | V3 Experimental Candidate (`3.0.0rc14`) |
+| Dimension | V2 Production Core (`2.0.0` contract) | V3 Experimental Candidate (`3.0.0`) |
 | --- | --- | --- |
 | **Operational status** | **Established production baseline** (Linux & Windows, Python 3.10–3.13) | **Not globally promoted**; Linux competition profile available by explicit opt-in; Windows rehearsal only (Windows CNG qualification incomplete) |
 | **Model architecture** | Two-stage within-competitor Huber-Ridge log-time model + hierarchical competitor state + chronological split-conformal intervals | Multi-assessor Formula + CatBoost multi-quantile hierarchy + linear pool + joint CRN mark optimizer |
@@ -52,7 +52,7 @@ A smaller mark starts earlier; a faster expected competitor receives a larger ma
 Install from PyPI or source:
 
 ```bash
-python -m pip install "strathmark==3.0.0rc14"
+python -m pip install "strathmark==3.0.0"
 python -c "import strathmark; print(strathmark.__version__)"
 ```
 
